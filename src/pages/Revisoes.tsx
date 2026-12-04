@@ -1579,7 +1579,7 @@ function ImportDialog({
     <Dialog open onOpenChange={(o) => { if (!o) { setItems([]); onClose() } }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Importar Revisões (YAML)</DialogTitle>
+          <DialogTitle>Importar Arguições e Pareceres (YAML)</DialogTitle>
         </DialogHeader>
 
         {/* Dropzone */}
@@ -1767,7 +1767,7 @@ export function Revisoes() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="w-5 h-5 text-teal-600" />
-          <h1 className="text-lg font-semibold text-gray-900">Revisões</h1>
+          <h1 className="text-lg font-semibold text-gray-900">Arguições e Pareceres</h1>
           <Badge variant="outline" className="text-xs">{revisoes.length}</Badge>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

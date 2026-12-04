@@ -221,7 +221,43 @@ meus-dados-pq/
 
 ## Changelog
 
-### v0.13β — 14 de setembro de 2026 (versão atual estável)
+### v0.14β — 4 de dezembro de 2026 (versão atual estável)
+
+#### Revisões de Literatura · Busca acadêmica · Matriz e Mapa de Lacunas · Arguições e Pareceres
+
+#### Novo módulo: Revisões de Literatura
+
+Módulo Revisões de Literatura (substitui Próximas Leituras): leituras organizadas em projetos, cada um com quatro abas — Próximas Leituras, Busca de Referências, Matriz de Literatura e Mapa de Lacunas de Pesquisa
+
+Tela inicial do módulo com Atualizações Recentes (últimas leituras e projeto de origem), Dados (totais, lidas, urgentes, com estrela e progresso de leitura por projeto) e lista de Projetos (criar, renomear, excluir)
+
+Sidebar: com o módulo ativo, os três projetos atualizados mais recentemente aparecem como submenu recolhível, junto do link "Ver mais projetos"
+
+Próximas Leituras: checkbox Lido/A ler, estrela para itens importantes, lápis para editar metadados em diálogo, prioridade (Urgente/Normal/Não urgente), pastas para organizar as leituras com arrastar e soltar entre pastas, e filtro Todas/A ler/Lidas/Com estrela
+
+Busca de Referências: busca acadêmica no próprio app via OpenAlex (base aberta com mais de 250 milhões de trabalhos), com resumo, número de citações e botão "Ver no Google Scholar"; busca por DOI via CrossRef; e área para arrastar PDFs
+
+Leitura de metadados de PDF: o app procura o DOI nas primeiras páginas do arquivo e completa autores, ano e periódico pelo CrossRef; sem DOI, usa título e autores embutidos no PDF
+
+Botão "Adicionar à Lista" em todo resultado de busca, DOI ou PDF: a leitura entra no topo da lista; referências já presentes são sinalizadas
+
+Matriz de Literatura: tabela com uma linha por leitura e colunas Marco Teórico, Tese/Argumento, Hipóteses/RQs, Metodologia/Desenho, Principais Limitações e Principais Achados, editáveis inline; colunas personalizadas; exportação em XLS, Markdown e PDF
+
+Mapa de Lacunas de Pesquisa: tabela com os sete tipos de lacuna (Conhecimento, Teórica, Metodológica, Empírica, Prática, População ou Contexto, Evidência Contraditória), descrição, literatura associada em pílulas "Autor, ano" e campo de preenchimento inline; tipos personalizados editáveis
+
+#### Migração de dados
+
+Migração automática e sem perdas: cada lista de Próximas Leituras vira um projeto com todas as leituras, prioridades, anotações e PDFs; a contagem é conferida antes de concluir e os arquivos originais em `data/proximasleituras/` ficam preservados como backup
+
+Endereço antigo `/proximas-leituras` redireciona para o novo módulo
+
+#### Outras mudanças
+
+Módulo "Revisões" renomeado para "Arguições e Pareceres"
+
+---
+
+### v0.13β — 14 de setembro de 2026
 
 #### Sidebar recolhível · Duplicação de planos · Recursos com rótulo · APA 7th no PDF
 

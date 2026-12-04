@@ -309,3 +309,53 @@ export interface ProximasLeituras {
   created_at: string
   updated_at: string
 }
+
+// ─── Módulo Revisões de Literatura ────────────────────────────────────────
+
+export type LitLeitura = ProximasLeiturasItem & {
+  lido?: boolean
+  starred?: boolean
+  pastaId?: string
+  matriz?: Record<string, string>
+  added_at?: string
+}
+
+export interface LitPasta {
+  id: string
+  name: string
+  order: number
+}
+
+export interface MatrizColuna {
+  id: string
+  label: string
+  builtin: boolean
+}
+
+export interface LacunaTipo {
+  id: string
+  label: string
+  descricao: string
+  builtin: boolean
+}
+
+export interface LacunaLinha {
+  tipoId: string
+  refIds: string[]
+  texto: string
+}
+
+export interface LitProjeto {
+  id: string
+  name: string
+  description?: string
+  order?: number
+  pastas: LitPasta[]
+  leituras: LitLeitura[]
+  matrizColunas: MatrizColuna[]
+  lacunaTipos: LacunaTipo[]
+  lacunas: LacunaLinha[]
+  migratedFrom?: string
+  created_at: string
+  updated_at: string
+}

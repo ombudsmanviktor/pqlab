@@ -15,7 +15,8 @@ import { Tarefas } from '@/pages/Tarefas'
 import { MapaConhecimento } from '@/pages/MapaConhecimento'
 import { Revisoes } from '@/pages/Revisoes'
 import { Submissoes } from '@/pages/Submissoes'
-import { ProximasLeiturasPage } from '@/pages/ProximasLeituras'
+import { RevisoesLiteraturaHome } from '@/pages/revisoes-literatura/Home'
+import { RevisaoLiteraturaProjeto } from '@/pages/revisoes-literatura/Projeto'
 import { ChangelogPage } from '@/pages/Changelog'
 import { NotFound } from '@/pages/NotFound'
 
@@ -48,7 +49,9 @@ export default function App() {
               <Route path="/submissoes" element={<Submissoes />} />
               <Route path="/listas" element={<ListasSimples />} />
               <Route path="/tarefas" element={<Tarefas />} />
-              <Route path="/proximas-leituras" element={<ProximasLeiturasPage />} />
+              <Route path="/revisoes-literatura" element={<RevisoesLiteraturaHome />} />
+              <Route path="/revisoes-literatura/:projetoId" element={<RevisaoLiteraturaProjeto />} />
+              <Route path="/proximas-leituras" element={<Navigate to="/revisoes-literatura" replace />} />
               <Route path="/mapa" element={<MapaConhecimento />} />
               <Route path="/changelog" element={<ChangelogPage />} />
             </Route>

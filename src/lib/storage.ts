@@ -7,7 +7,8 @@
 //   data/planos/{id}.yaml
 //   data/listas/{id}.yaml
 //   data/revisoes/{id}.yaml
-//   data/proximasleituras/{id}.yaml
+//   data/proximasleituras/{id}.yaml  (legado; migrado para revisoesliteratura)
+//   data/revisoesliteratura/{id}.yaml
 //   attachments/{module}/{id}/{filename}
 
 import { load as yamlLoad, dump as yamlDump } from 'js-yaml'
@@ -36,6 +37,8 @@ import type {
   SubmissaoEvento,
   ProximasLeituras,
   ProximasLeiturasItem,
+  LitProjeto,
+  LitLeitura,
 } from '@/types'
 
 // ─── SHA cache ────────────────────────────────────────────────────────────
@@ -456,7 +459,7 @@ export async function deleteSubmissaoFile(id: string): Promise<void> {
   await deleteYaml(`data/submissoes/${id}.yaml`, `Delete submissao ${id}`)
 }
 
-// ─── PRÓXIMAS LEITURAS ────────────────────────────────────────────────────
+// ─── PRÓXIMAS LEITURAS (legado — lido apenas pela migração) ──────────────
 
 type StoredProximasLeiturasItem = Omit<ProximasLeiturasItem, 'attachment'> & {
   attachment?: StoredAnexo
@@ -466,39 +469,114 @@ type StoredProximasLeituras = Omit<ProximasLeituras, 'items'> & {
   items: StoredProximasLeiturasItem[]
 }
 
-export async function loadProximasLeituras(): Promise<ProximasLeituras[]> {
-  const files = await listYamls('data/proximasleituras')
-  if (files.length === 0) return []
-  const results = await Promise.allSettled(files.map((f) => readYaml<StoredProximasLeituras>(f)))
-  return results
-    .filter((r): r is PromiseFulfilledResult<StoredProximasLeituras> => r.status === 'fulfilled')
-    .map((r) => ({
-      ...r.value,
-      items: (r.value.items ?? []).map((item) => ({
-        ...item,
-        attachment: item.attachment ? storedToAnexo(item.attachment) : undefined,
-      })),
-    }))
-    .sort((a, b) => {
-      if (a.order !== undefined && b.order !== undefined) return a.order - b.order
-      if (a.order !== undefined) return -1
-      if (b.order !== undefined) return 1
-      return (b.created_at ?? '').localeCompare(a.created_at ?? '')
-    })
-}
+// ─── REVISÕES DE LITERATURA ───────────────────────────────────────────────
 
-export async function saveProximasLeituras(lista: ProximasLeituras): Promise<void> {
-  const doc: StoredProximasLeituras = {
-    ...lista,
-    updated_at: new Date().toISOString(),
-    items: lista.items.map((item) => ({
-      ...item,
-      attachment: item.attachment ? anexoToStored(item.attachment) : undefined,
+const LIT_DIR = 'data/revisoesliteratura'
+const LIT_MARKER = `${LIT_DIR}/_migration.yaml`
+
+type StoredLitLeitura = Omit<LitLeitura, 'attachment'> & { attachment?: StoredAnexo }
+type StoredLitProjeto = Omit<LitProjeto, 'leituras'> & { leituras: StoredLitLeitura[] }
+
+function normalizeProjeto(p: StoredLitProjeto): LitProjeto {
+  return {
+    ...p,
+    created_at: p.created_at ?? '',
+    updated_at: p.updated_at ?? p.created_at ?? '',
+    pastas: p.pastas ?? [],
+    matrizColunas: p.matrizColunas ?? [],
+    lacunaTipos: p.lacunaTipos ?? [],
+    lacunas: p.lacunas ?? [],
+    leituras: (p.leituras ?? []).map((l) => ({
+      ...l,
+      authors: l.authors ?? [],
+      created_at: l.created_at ?? '',
+      attachment: l.attachment ? storedToAnexo(l.attachment) : undefined,
     })),
   }
-  await writeYaml(`data/proximasleituras/${lista.id}.yaml`, doc, `Update proximasleituras ${lista.id}`)
 }
 
-export async function deleteProximasLeituras(id: string): Promise<void> {
-  await deleteYaml(`data/proximasleituras/${id}.yaml`, `Delete proximasleituras ${id}`)
+export async function loadLitProjetos(): Promise<LitProjeto[]> {
+  const files = (await listYamls(LIT_DIR)).filter((f) => !f.split('/').pop()!.startsWith('_'))
+  if (files.length === 0) return []
+  const results = await Promise.allSettled(files.map((f) => readYaml<StoredLitProjeto>(f)))
+  return results
+    .filter((r): r is PromiseFulfilledResult<StoredLitProjeto> => r.status === 'fulfilled' && !!r.value)
+    .map((r) => normalizeProjeto(r.value))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+}
+
+function projetoToStored(p: LitProjeto): StoredLitProjeto {
+  return {
+    ...p,
+    leituras: p.leituras.map((l) => ({
+      ...l,
+      attachment: l.attachment ? anexoToStored(l.attachment) : undefined,
+    })),
+  }
+}
+
+export async function saveLitProjeto(p: LitProjeto): Promise<void> {
+  await writeYaml(`${LIT_DIR}/${p.id}.yaml`, projetoToStored(p), `Update revisaoliteratura ${p.id}`)
+}
+
+export async function deleteLitProjeto(id: string): Promise<void> {
+  await deleteYaml(`${LIT_DIR}/${id}.yaml`, `Delete revisaoliteratura ${id}`)
+}
+
+export function listaToProjeto(lista: StoredProximasLeituras): StoredLitProjeto {
+  return {
+    id: lista.id,
+    name: lista.name,
+    order: lista.order,
+    pastas: [],
+    leituras: (lista.items ?? []).map((it) => ({
+      ...it,
+      lido: false,
+      starred: false,
+      added_at: it.created_at,
+    })),
+    matrizColunas: [],
+    lacunaTipos: [],
+    lacunas: [],
+    migratedFrom: `data/proximasleituras/${lista.id}.yaml`,
+    created_at: lista.created_at,
+    updated_at: lista.updated_at ?? lista.created_at,
+  }
+}
+
+export type MigrationResult = { migrated: boolean; projetos: number; leituras: number }
+
+// Copia cada lista de data/proximasleituras para um projeto com o mesmo id.
+// Os arquivos antigos não são tocados; o marcador só é gravado após conferência.
+export async function migrateProximasLeituras(): Promise<MigrationResult> {
+  const marker = await listYamls(LIT_DIR)
+  if (marker.includes(LIT_MARKER)) return { migrated: false, projetos: 0, leituras: 0 }
+
+  const oldFiles = await listYamls('data/proximasleituras')
+  const listas = await Promise.all(oldFiles.map((f) => readYaml<StoredProximasLeituras>(f)))
+  const projetos = listas.filter(Boolean).map(listaToProjeto)
+
+  for (const p of projetos) {
+    await writeYaml(`${LIT_DIR}/${p.id}.yaml`, p, `Migrate proximasleituras ${p.id}`)
+  }
+
+  const counts: Record<string, number> = {}
+  for (const p of projetos) {
+    const back = await readYaml<StoredLitProjeto>(`${LIT_DIR}/${p.id}.yaml`)
+    const n = back?.leituras?.length ?? 0
+    if (n !== p.leituras.length) {
+      throw new Error(`Migração: contagem divergente em ${p.name} (${n} ≠ ${p.leituras.length})`)
+    }
+    counts[p.id] = n
+  }
+
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  await writeYaml(LIT_MARKER, {
+    migrated_at: new Date().toISOString(),
+    source: 'data/proximasleituras',
+    projetos: projetos.length,
+    leituras: total,
+    por_projeto: counts,
+  }, 'Migrate proximasleituras → revisoesliteratura')
+  return { migrated: true, projetos: projetos.length, leituras: total }
 }
