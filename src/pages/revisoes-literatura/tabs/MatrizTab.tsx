@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { Plus, X, FileSpreadsheet, FileText, FileDown, Table2 } from 'lucide-react'
+import { Plus, X, FileSpreadsheet, FileText, FileDown, Table2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { slugify } from '@/lib/utils'
 import { authorYear } from '@/lib/referencias'
@@ -70,6 +70,29 @@ export function MatrizTab({ projeto, update }: { projeto: LitProjeto; update: Pr
   const cols = allColunas(projeto)
   const leituras = [...projeto.leituras].sort((a, b) => a.order - b.order)
   const [newCol, setNewCol] = useState<string | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+
+  function updateEdges() {
+    const el = scrollRef.current
+    if (!el) return
+    const left = el.scrollLeft > 4
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    setEdges((e) => (e.left === left && e.right === right ? e : { left, right }))
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    updateEdges()
+    const ro = new ResizeObserver(updateEdges)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    return () => ro.disconnect()
+  }, [leituras.length, cols.length, newCol !== null]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scrollBy = (dir: 1 | -1) =>
+    scrollRef.current?.scrollBy({ left: dir * Math.max(240, scrollRef.current.clientWidth * 0.6), behavior: 'smooth' })
 
   function setCell(leituraId: string, colId: string, value: string) {
     update((p) => ({
@@ -130,7 +153,8 @@ export function MatrizTab({ projeto, update }: { projeto: LitProjeto; update: Pr
           Adicione leituras ao projeto para preencher a matriz.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div className="relative">
+        <div ref={scrollRef} onScroll={updateEdges} className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
           <table className="text-sm border-collapse" style={{ minWidth: `${16 + cols.length * 15 + (newCol !== null ? 15 : 0)}rem` }}>
             <thead>
               <tr className="bg-gray-50 text-left">
@@ -184,6 +208,23 @@ export function MatrizTab({ projeto, update }: { projeto: LitProjeto; update: Pr
               ))}
             </tbody>
           </table>
+        </div>
+        {edges.left && (
+          <div className="pointer-events-none absolute inset-y-px left-[16rem] w-14 bg-gradient-to-r from-white to-transparent flex items-start">
+            <button onClick={() => scrollBy(-1)} title="Rolar para a esquerda"
+              className="pointer-events-auto sticky top-1/2 mt-12 ml-1 w-8 h-8 rounded-full bg-white border border-gray-200 shadow-md flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:border-indigo-300">
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+        {edges.right && (
+          <div className="pointer-events-none absolute inset-y-px right-px w-20 rounded-r-xl bg-gradient-to-l from-white via-white/80 to-transparent flex items-start justify-end">
+            <button onClick={() => scrollBy(1)} title="Ver mais colunas"
+              className="pointer-events-auto sticky top-1/2 mt-12 mr-2 w-8 h-8 rounded-full bg-indigo-600 text-white shadow-md flex items-center justify-center hover:bg-indigo-700 animate-pulse hover:animate-none">
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         </div>
       )}
     </div>
