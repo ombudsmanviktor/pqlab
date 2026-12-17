@@ -18,9 +18,47 @@ interface Entry {
 
 const VERSIONS: Entry[] = [
   {
+    version: 'v0.15β',
+    date: '17 de dezembro de 2026',
+    current: true,
+    headline: 'Projetos compartilhados · Listas e Memorandos com Canva · Diário de Campo por projeto',
+    sections: [
+      {
+        title: 'Projetos compartilhados entre três módulos',
+        items: [
+          'Diário de Campo, Revisões de Literatura e Listas e Memorandos agora compartilham a mesma lista de projetos: criar ou excluir um projeto em um módulo vale para os três',
+          'Arquivar é integrado: o projeto arquivado some de todos os módulos e fica numa seção recolhida "Arquivados", de onde pode ser desarquivado',
+          'Ocultar é por módulo: ocultar um projeto em um módulo não o oculta nos outros; os ocultos ficam numa seção recolhida logo abaixo dos projetos',
+          'Favoritar, renomear e editar a descrição do projeto também valem em todos os módulos',
+          'Dados existentes preservados: projetos de Revisões de Literatura e de Listas viram projetos compartilhados automaticamente (começam ocultos nos módulos onde não tinham conteúdo) e as entradas antigas do Diário passam a pertencer ao projeto "Diário de Campo (geral)". Nenhum arquivo é movido ou apagado',
+          'Sidebar: Diário de Campo, Revisões de Literatura e Listas e Memorandos agora ficam juntos, seguidos de Tarefas; os três mostram os projetos mais recentes como submenu quando ativos',
+        ],
+      },
+      {
+        title: 'Diário de Campo',
+        items: [
+          'Nova tela inicial com Atualizações Recentes, Dados e Projetos; as entradas agora ficam dentro de cada projeto, com busca, favoritas, anexos e exportação como antes',
+        ],
+      },
+      {
+        title: 'Listas e Memorandos',
+        items: [
+          'Tela inicial com dashboard (atualizações recentes, dados e projetos). Cada projeto tem as abas Lista e Canva; as listas e canvas existentes viram projetos (os arquivos antigos são mantidos como backup em data/listassimples)',
+          'Lista: tudo o que já existia (grupos, edição, notas em markdown, mapa mental) com arrastar entre grupos, renomear grupos e exportação em DOCX, PDF, XLS e Markdown',
+          'Canva: tickets com tags, filtro e cores; zoom; desfazer; caneta à mão livre com borracha; notas de texto soltas; áreas hachuradas que agrupam tickets (movem juntos e redimensionam); setas de conexão com rótulo; exportação em PNG, PDF (vetorial) e EPS',
+        ],
+      },
+      {
+        title: 'Revisões de Literatura',
+        items: [
+          'Miniatura discreta (documento, DOI ou link) em cada leitura da lista, com mais espaço entre as entradas',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v0.14β',
     date: '4 de dezembro de 2026',
-    current: true,
     headline: 'Revisões de Literatura · Busca acadêmica · Matriz e Mapa de Lacunas · Arguições e Pareceres',
     sections: [
       {

@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/useToast'
 import { uploadAnexo } from '@/lib/storage'
 import type { RefMeta } from '@/lib/referencias'
 import type { Anexo, LitLeitura, LitProjeto } from '@/types'
+import { updateRegistro } from '@/lib/projetosStore'
 import { useLitProjetos, updateProjeto, onLitError } from './store'
 import { LeiturasTab } from './tabs/LeiturasTab'
 import { BuscaTab } from './tabs/BuscaTab'
@@ -53,7 +54,7 @@ export function RevisaoLiteraturaProjeto() {
     )
   }
 
-  const update: ProjetoUpdate = (fn) => updateProjeto(projeto.id, fn)
+  const update: ProjetoUpdate = (fn) => updateProjeto(projeto.id, fn, projeto.name)
 
   const attachFile: AttachFile = async (file) => {
     if (isDemoMode) {
@@ -99,7 +100,7 @@ export function RevisaoLiteraturaProjeto() {
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onBlur={() => { const n = name.trim(); if (n && n !== projeto.name) update((p) => ({ ...p, name: n })); else setName(projeto.name) }}
+            onBlur={() => { const n = name.trim(); if (n && n !== projeto.name) updateRegistro(projeto.id, { name: n }); else setName(projeto.name) }}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
             className="flex-1 min-w-0 text-lg font-semibold text-gray-900 bg-transparent outline-none rounded px-1 -mx-1 hover:bg-gray-50 focus:bg-gray-50"
           />

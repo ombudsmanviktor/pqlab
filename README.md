@@ -221,7 +221,14 @@ meus-dados-pq/
 
 ## Changelog
 
-### v0.14β — 4 de dezembro de 2026 (versão atual estável)
+### v0.15β — 17 de dezembro de 2026 (versão atual estável)
+
+- **Projetos compartilhados** entre Diário de Campo, Revisões de Literatura e Listas e Memorandos: criar/excluir vale para os três; arquivar é integrado; ocultar é por módulo (seções recolhidas "Ocultos" e "Arquivados")
+- **Diário de Campo** com dashboard e entradas por projeto; entradas antigas vão para "Diário de Campo (geral)"
+- **Listas e Memorandos** em projetos com abas Lista (exporta DOCX, PDF, XLS, Markdown) e Canva (caneta, notas, áreas hachuradas, conexões, zoom; exporta PNG, PDF, EPS)
+- Revisões de Literatura: miniaturas nas leituras. Nenhum dado existente é perdido ou movido
+
+### v0.14β — 4 de dezembro de 2026
 
 #### Revisões de Literatura · Busca acadêmica · Matriz e Mapa de Lacunas · Arguições e Pareceres
 

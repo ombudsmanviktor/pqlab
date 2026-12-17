@@ -9,13 +9,17 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
-import { useLitProjetos, recentProjetos } from '@/pages/revisoes-literatura/store'
+import { useLitProjetos } from '@/pages/revisoes-literatura/store'
+import { useListaProjetos } from '@/pages/listas/store'
+import { useDiarioProjetos } from '@/pages/diario/store'
+import { isVisibleIn, recentes } from '@/lib/projetosStore'
+import type { ProjetoModulo } from '@/types'
 
 const navItems = [
   { to: '/diario',      label: 'Diário de Campo',     icon: BookOpen,       color: 'text-amber-600',  bg: 'bg-amber-50',  activeBg: 'bg-amber-100' },
+  { to: '/revisoes-literatura', label: 'Revisões de Literatura', icon: BookOpenCheck, color: 'text-indigo-600', bg: 'bg-indigo-50', activeBg: 'bg-indigo-100' },
   { to: '/listas',      label: 'Listas e Memorandos', icon: List,           color: 'text-orange-600', bg: 'bg-orange-50', activeBg: 'bg-orange-100' },
   { to: '/tarefas',     label: 'Tarefas',              icon: CheckSquare,    color: 'text-pink-600',   bg: 'bg-pink-50',   activeBg: 'bg-pink-100' },
-  { to: '/revisoes-literatura', label: 'Revisões de Literatura', icon: BookOpenCheck, color: 'text-indigo-600', bg: 'bg-indigo-50', activeBg: 'bg-indigo-100' },
   { to: '/bookmarks',   label: 'Favoritos',            icon: Bookmark,       color: 'text-blue-600',   bg: 'bg-blue-50',   activeBg: 'bg-blue-100' },
   { to: '/fichamentos', label: 'Fichamentos',           icon: FileText,       color: 'text-green-600',  bg: 'bg-green-50',  activeBg: 'bg-green-100' },
   { to: '/revisoes',    label: 'Arguições e Pareceres', icon: ClipboardCheck, color: 'text-teal-600',   bg: 'bg-teal-50',   activeBg: 'bg-teal-100' },
@@ -23,26 +27,36 @@ const navItems = [
   { to: '/submissoes',  label: 'Submissões',            icon: Kanban,         color: 'text-sky-600',    bg: 'bg-sky-50',    activeBg: 'bg-sky-100' },
 ]
 
-const LIT_ROUTE = '/revisoes-literatura'
+const SUBMENUS: Record<string, { modulo: ProjetoModulo; active: string }> = {
+  '/diario': { modulo: 'diario', active: 'bg-amber-50 text-amber-700' },
+  '/revisoes-literatura': { modulo: 'literatura', active: 'bg-indigo-50 text-indigo-700' },
+  '/listas': { modulo: 'listas', active: 'bg-orange-50 text-orange-700' },
+}
 
-function LitSubmenu({ onNavigate }: { onNavigate?: () => void }) {
-  const { projetos, loading } = useLitProjetos()
-  const recentes = recentProjetos(projetos, 3)
+/** Carrega os três módulos já na abertura do app, para que o registro de projetos fique completo. */
+function useProjetosModulo(modulo: ProjetoModulo) {
+  const lit = useLitProjetos()
+  const listas = useListaProjetos()
+  const diario = useDiarioProjetos()
+  const src = modulo === 'literatura' ? lit : modulo === 'listas' ? listas : diario
+  return { projetos: src.projetos as { id: string; name: string; updated_at: string; archived?: boolean; hidden?: Record<string, boolean | undefined> }[], loading: src.loading }
+}
+
+function ProjetosSubmenu({ to, onNavigate }: { to: string; onNavigate?: () => void }) {
+  const { modulo, active } = SUBMENUS[to]
+  const { projetos, loading } = useProjetosModulo(modulo)
+  const lista = recentes(projetos.filter((p) => isVisibleIn(p, modulo)), 3)
   const linkCls = ({ isActive }: { isActive: boolean }) => cn(
     'block truncate rounded-md px-2 py-1.5 text-xs transition-colors',
-    isActive ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800',
+    isActive ? `${active} font-medium` : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800',
   )
   return (
     <div className="ml-[1.6rem] mt-0.5 mb-1 pl-3 border-l border-gray-200 space-y-0.5">
       {loading && <p className="px-2 py-1.5 text-xs text-gray-300">Carregando…</p>}
-      {recentes.map((p) => (
-        <NavLink key={p.id} to={`${LIT_ROUTE}/${p.id}`} onClick={onNavigate} className={linkCls} title={p.name}>
-          {p.name}
-        </NavLink>
+      {lista.map((p) => (
+        <NavLink key={p.id} to={`${to}/${p.id}`} onClick={onNavigate} className={linkCls} title={p.name}>{p.name}</NavLink>
       ))}
-      <NavLink to={LIT_ROUTE} end onClick={onNavigate} className={linkCls}>
-        Ver mais projetos
-      </NavLink>
+      <NavLink to={to} end onClick={onNavigate} className={linkCls}>Ver mais projetos</NavLink>
     </div>
   )
 }
@@ -52,8 +66,9 @@ function SidebarContent({ onClose, onCollapse }: { onClose?: () => void; onColla
   const { isDark, toggle } = useDarkMode()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const litActive = pathname.startsWith(LIT_ROUTE)
-  const [litOpen, setLitOpen] = useState(true)
+  const [closed, setClosed] = useState<Record<string, boolean>>({})
+  // mantém os três módulos carregados desde o início
+  useProjetosModulo('diario'); useProjetosModulo('listas')
 
   const displayName = user?.displayName ?? user?.email ?? 'Usuário'
   const email = user?.email ?? ''
@@ -121,17 +136,17 @@ function SidebarContent({ onClose, onCollapse }: { onClose?: () => void; onColla
                   <Icon className={cn('w-4 h-4', isActive ? color : 'text-gray-500')} />
                 </div>
                 <span className="truncate flex-1">{label}</span>
-                {to === LIT_ROUTE && isActive && (
-                  <span role="button" title={litOpen ? 'Recolher projetos' : 'Mostrar projetos'}
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLitOpen((o) => !o) }}
+                {to in SUBMENUS && isActive && (
+                  <span role="button" title={closed[to] ? 'Mostrar projetos' : 'Recolher projetos'}
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setClosed((c) => ({ ...c, [to]: !c[to] })) }}
                     className="p-0.5 rounded hover:bg-white/70">
-                    {litOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                    {closed[to] ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </span>
                 )}
               </>
             )}
           </NavLink>
-          {to === LIT_ROUTE && litActive && litOpen && <LitSubmenu onNavigate={onClose} />}
+          {to in SUBMENUS && (pathname === to || pathname.startsWith(`${to}/`)) && !closed[to] && <ProjetosSubmenu to={to} onNavigate={onClose} />}
           </div>
         ))}
 
@@ -200,7 +215,7 @@ function SidebarContent({ onClose, onCollapse }: { onClose?: () => void; onColla
           className="flex justify-center"
         >
           <span className="text-[10px] text-gray-300 hover:text-gray-500 transition-colors cursor-pointer">
-            v0.14β
+            v0.15β
           </span>
         </NavLink>
       </div>

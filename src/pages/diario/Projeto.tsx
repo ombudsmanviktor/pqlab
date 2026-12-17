@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import * as XLSX from 'xlsx'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { BookOpen, Plus, Search, Edit2, Trash2, Download, FileText, Table2, Image as ImageIcon, Calendar, ChevronDown, ChevronUp, X, Star } from 'lucide-react'
+import { BookOpen, ArrowLeft, Plus, Search, Edit2, Trash2, Download, FileText, Table2, Image as ImageIcon, Calendar, ChevronDown, ChevronUp, X, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,25 +14,12 @@ import { ToastContainer } from '@/components/ui/toast'
 import { MarkdownEditor, MarkdownRenderer } from '@/components/shared/MarkdownEditor'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWikiLinks, extractWikiLinks } from '@/contexts/WikiLinkContext'
+import { updateRegistro, onProjetosError } from '@/lib/projetosStore'
+import { useDiarioProjetos, saveEntry, removeEntry, entryProjeto, onDiarioError } from './store'
 import { useToast } from '@/hooks/useToast'
-import { loadDiario, saveDiarioEntry, deleteDiarioEntry, uploadAnexo } from '@/lib/storage'
+import { uploadAnexo } from '@/lib/storage'
 import { formatDate, todayISO } from '@/lib/utils'
 import type { DiarioEntry, Anexo } from '@/types'
-
-// ─── Demo data ────────────────────────────────────────────────────────────
-
-const DEMO: DiarioEntry[] = [
-  {
-    id: '1', date: '2026-03-10', title: 'Visita ao arquivo histórico',
-    content: '## Observações\n\nPrimeira visita ao arquivo. Encontrei documentos do século XIX relacionados à [[memória coletiva]] e à temática da pesquisa.\n\n- Caixa 14: cartas de 1887\n- Caixa 22: registros paroquiais\n\nRelação com [[arquivo histórico]] e [[identidade]] local.\n\n> "A memória é o tesouro e guardião de todas as coisas." — Cícero',
-    attachments: [], created_at: '2026-03-10T10:00:00Z', updated_at: '2026-03-10T10:00:00Z',
-  },
-  {
-    id: '2', date: '2026-03-05', title: 'Entrevista com informante #1',
-    content: '## Perfil\n\nIdade: 72 anos. Natural de Campos dos Goytacazes.\n\n## Pontos principais\n\nFalou sobre as práticas da [[memória coletiva]] da comunidade nos anos 60. Importante: mencionar a questão da [[identidade]] e da terra.',
-    attachments: [], created_at: '2026-03-05T14:30:00Z', updated_at: '2026-03-05T14:30:00Z',
-  },
-]
 
 // ─── Export helpers ────────────────────────────────────────────────────────
 
@@ -261,36 +249,33 @@ function EntryForm({ open, onClose, onSave, initial, isDemoMode, entryId }: Entr
 
 // ─── Main component ────────────────────────────────────────────────────────
 
-export function DiarioCampo() {
+export function DiarioProjetoPage() {
+  const { projetoId = '' } = useParams()
   const { isDemoMode } = useAuth()
   const { toasts, toast, dismiss } = useToast()
   const { register } = useWikiLinks()
-  const [entries, setEntries] = useState<DiarioEntry[]>(isDemoMode ? DEMO : [])
-  const [loading, setLoading] = useState(!isDemoMode)
+  const { projetos, entries: allEntries, loading } = useDiarioProjetos()
+  const projeto = projetos.find((p) => p.id === projetoId)
+  const entries = useMemo(() => allEntries.filter((e) => entryProjeto(e) === projetoId), [allEntries, projetoId])
   const [search, setSearch] = useState('')
   const [onlyStarred, setOnlyStarred] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<DiarioEntry | undefined>()
   const [newId] = useState(() => crypto.randomUUID())
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [name, setName] = useState('')
+
+  useEffect(() => onDiarioError((m) => toast({ title: m, variant: 'destructive' })), [toast])
+  useEffect(() => onProjetosError((m) => toast({ title: m, variant: 'destructive' })), [toast])
+  useEffect(() => { if (projeto) setName(projeto.name) }, [projeto?.id, projeto?.name]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (isDemoMode) return
-    loadDiario()
-      .then((data) => { setEntries(data); setLoading(false) })
-      .catch((err: Error) => {
-        toast({ title: 'Erro ao carregar diário', description: err.message, variant: 'destructive' })
-        setLoading(false)
-      })
-  }, [isDemoMode]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    register(entries.map((e) => ({
-      id: e.id, title: e.title, route: '/diario',
+    register(allEntries.map((e) => ({
+      id: e.id, title: e.title, route: `/diario/${entryProjeto(e)}`,
       module: 'diario' as const,
       wikiLinks: extractWikiLinks(e.content),
     })))
-  }, [entries, register])
+  }, [allEntries, register])
 
   const filtered = entries.filter((e) => {
     if (onlyStarred && !e.starred) return false
@@ -300,46 +285,29 @@ export function DiarioCampo() {
   })
 
   async function handleSave(entry: DiarioEntry) {
-    if (!isDemoMode) {
-      try {
-        await saveDiarioEntry(entry)
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err)
-        toast({ title: 'Erro ao salvar', description: msg, variant: 'destructive' })
-        return
-      }
-    }
-    setEntries((prev) => {
-      const idx = prev.findIndex((e) => e.id === entry.id)
-      if (idx >= 0) {
-        const next = [...prev]; next[idx] = entry
-        return next.sort((a, b) => b.date.localeCompare(a.date))
-      }
-      return [entry, ...prev].sort((a, b) => b.date.localeCompare(a.date))
-    })
+    const ok = await saveEntry({ ...entry, projetoId })
+    if (!ok) return
     setFormOpen(false)
     setEditing(undefined)
     toast({ title: editing ? 'Entrada atualizada' : 'Entrada criada' })
   }
 
   async function handleToggleStar(entry: DiarioEntry) {
-    const updated = { ...entry, starred: !entry.starred, updated_at: new Date().toISOString() }
-    if (!isDemoMode) {
-      try { await saveDiarioEntry(updated) } catch { /* silent */ }
-    }
-    setEntries((prev) => prev.map((e) => e.id === updated.id ? updated : e))
+    await saveEntry({ ...entry, starred: !entry.starred, updated_at: new Date().toISOString() })
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Excluir esta entrada?')) return
-    if (!isDemoMode) {
-      try { await deleteDiarioEntry(id) } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err)
-        toast({ title: 'Erro ao excluir', description: msg, variant: 'destructive' }); return
-      }
-    }
-    setEntries((prev) => prev.filter((e) => e.id !== id))
-    toast({ title: 'Entrada excluída' })
+    if (await removeEntry(id)) toast({ title: 'Entrada excluída' })
+  }
+
+  if (!loading && !projeto) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-3 text-sm text-gray-500">
+        Projeto não encontrado.
+        <Link to="/diario" className="text-amber-600 hover:underline">Voltar aos projetos</Link>
+      </div>
+    )
   }
 
   return (
@@ -348,12 +316,18 @@ export function DiarioCampo() {
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
             <BookOpen className="w-5 h-5 text-amber-600" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Diário de Campo</h1>
+          <div className="min-w-0">
+            <Link to="/diario" className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-amber-600">
+              <ArrowLeft className="w-3 h-3" /> Diário de Campo
+            </Link>
+            <input value={name} onChange={(e) => setName(e.target.value)}
+              onBlur={() => { const n = name.trim(); if (projeto && n && n !== projeto.name) updateRegistro(projeto.id, { name: n }); else if (projeto) setName(projeto.name) }}
+              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+              className="block w-full text-xl font-bold text-gray-900 bg-transparent outline-none rounded px-1 -mx-1 hover:bg-gray-50 focus:bg-gray-50" />
             <p className="text-sm text-gray-500">{entries.length} {entries.length === 1 ? 'entrada' : 'entradas'}</p>
           </div>
         </div>

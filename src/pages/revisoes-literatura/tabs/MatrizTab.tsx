@@ -8,7 +8,7 @@ import { slugify } from '@/lib/utils'
 import { authorYear } from '@/lib/referencias'
 import type { LitLeitura, LitProjeto, MatrizColuna } from '@/types'
 import { allColunas } from '../constants'
-import { AutoTextarea } from '../AutoTextarea'
+import { AutoTextarea } from '@/components/shared/AutoTextarea'
 import type { ProjetoUpdate } from '../Projeto'
 
 function artigoLabel(l: LitLeitura) {

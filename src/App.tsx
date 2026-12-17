@@ -6,11 +6,13 @@ import { DarkModeProvider } from '@/contexts/DarkModeContext'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import { Login } from '@/pages/Login'
-import { DiarioCampo } from '@/pages/DiarioCampo'
+import { DiarioHome } from '@/pages/diario/Home'
+import { DiarioProjetoPage } from '@/pages/diario/Projeto'
 import { Bookmarks } from '@/pages/Bookmarks'
 import { Fichamentos } from '@/pages/Fichamentos'
 import { Planos } from '@/pages/Planos'
-import { ListasSimples } from '@/pages/ListasSimples'
+import { ListasHome } from '@/pages/listas/Home'
+import { ListaProjetoPage } from '@/pages/listas/Projeto'
 import { Tarefas } from '@/pages/Tarefas'
 import { MapaConhecimento } from '@/pages/MapaConhecimento'
 import { Revisoes } from '@/pages/Revisoes'
@@ -41,13 +43,15 @@ export default function App() {
               }
             >
               <Route index element={<Navigate to="/diario" replace />} />
-              <Route path="/diario" element={<DiarioCampo />} />
+              <Route path="/diario" element={<DiarioHome />} />
+              <Route path="/diario/:projetoId" element={<DiarioProjetoPage />} />
               <Route path="/bookmarks" element={<Bookmarks />} />
               <Route path="/fichamentos" element={<Fichamentos />} />
               <Route path="/revisoes" element={<Revisoes />} />
               <Route path="/planos" element={<Planos />} />
               <Route path="/submissoes" element={<Submissoes />} />
-              <Route path="/listas" element={<ListasSimples />} />
+              <Route path="/listas" element={<ListasHome />} />
+              <Route path="/listas/:projetoId" element={<ListaProjetoPage />} />
               <Route path="/tarefas" element={<Tarefas />} />
               <Route path="/revisoes-literatura" element={<RevisoesLiteraturaHome />} />
               <Route path="/revisoes-literatura/:projetoId" element={<RevisaoLiteraturaProjeto />} />

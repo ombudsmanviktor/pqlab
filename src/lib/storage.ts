@@ -9,6 +9,8 @@
 //   data/revisoes/{id}.yaml
 //   data/proximasleituras/{id}.yaml  (legado; migrado para revisoesliteratura)
 //   data/revisoesliteratura/{id}.yaml
+//   data/listasprojetos/{id}.yaml  (projetos de Listas e Memorandos)
+//   data/listassimples/{id}.yaml   (legado; migrado para listasprojetos)
 //   attachments/{module}/{id}/{filename}
 
 import { load as yamlLoad, dump as yamlDump } from 'js-yaml'
@@ -38,7 +40,9 @@ import type {
   ProximasLeituras,
   ProximasLeiturasItem,
   LitProjeto,
+  Projeto,
   LitLeitura,
+  ListaProjeto,
 } from '@/types'
 
 // ─── SHA cache ────────────────────────────────────────────────────────────
@@ -579,4 +583,121 @@ export async function migrateProximasLeituras(): Promise<MigrationResult> {
     por_projeto: counts,
   }, 'Migrate proximasleituras → revisoesliteratura')
   return { migrated: true, projetos: projetos.length, leituras: total }
+}
+
+// ─── LISTAS E MEMORANDOS (projetos) ───────────────────────────────────────
+
+const LP_DIR = 'data/listasprojetos'
+const LP_MARKER = `${LP_DIR}/_migration.yaml`
+
+function normalizeListaProjeto(p: ListaProjeto): ListaProjeto {
+  const c = p.canva ?? ({} as ListaProjeto['canva'])
+  return {
+    ...p,
+    created_at: p.created_at ?? '',
+    updated_at: p.updated_at ?? p.created_at ?? '',
+    lista: { grupos: p.lista?.grupos ?? [], items: p.lista?.items ?? [] },
+    canva: {
+      items: c.items ?? [], tags: c.tags ?? [], areas: c.areas ?? [],
+      notes: c.notes ?? [], strokes: c.strokes ?? [], links: c.links ?? [],
+    },
+  }
+}
+
+export async function loadListaProjetos(): Promise<ListaProjeto[]> {
+  const files = (await listYamls(LP_DIR)).filter((f) => !f.split('/').pop()!.startsWith('_'))
+  if (files.length === 0) return []
+  const results = await Promise.allSettled(files.map((f) => readYaml<ListaProjeto>(f)))
+  return results
+    .filter((r): r is PromiseFulfilledResult<ListaProjeto> => r.status === 'fulfilled' && !!r.value)
+    .map((r) => normalizeListaProjeto(r.value))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+}
+
+export async function saveListaProjeto(p: ListaProjeto): Promise<void> {
+  await writeYaml(`${LP_DIR}/${p.id}.yaml`, p, `Update listaprojeto ${p.id}`)
+}
+
+export async function deleteListaProjeto(id: string): Promise<void> {
+  await deleteYaml(`${LP_DIR}/${id}.yaml`, `Delete listaprojeto ${id}`)
+}
+
+export function listaSimplesToProjeto(l: ListaSimples): ListaProjeto {
+  const isCanva = l.kind === 'canva'
+  return normalizeListaProjeto({
+    id: l.id,
+    name: l.title,
+    description: l.description,
+    starred: l.starred,
+    lista: isCanva ? { grupos: [], items: [] } : { grupos: l.grupos ?? [], items: l.items ?? [] },
+    canva: {
+      items: isCanva ? (l.items ?? []) : [],
+      tags: isCanva ? (l.canvaTags ?? []) : [],
+      areas: [], notes: [], strokes: [], links: [],
+    },
+    migratedFrom: `data/listassimples/${l.id}.yaml`,
+    created_at: l.created_at,
+    updated_at: l.updated_at ?? l.created_at,
+  })
+}
+
+// Copia cada lista/canva de data/listassimples para um projeto com o mesmo id.
+// Os arquivos antigos não são tocados; o marcador só é gravado após conferência.
+export async function migrateListasSimples(): Promise<MigrationResult> {
+  const existing = await listYamls(LP_DIR)
+  if (existing.includes(LP_MARKER)) return { migrated: false, projetos: 0, leituras: 0 }
+
+  const oldFiles = await listYamls('data/listassimples')
+  const listas = await Promise.all(oldFiles.map((f) => readYaml<ListaSimples>(f)))
+  const projetos = listas.filter(Boolean).map(listaSimplesToProjeto)
+
+  for (const p of projetos) {
+    await writeYaml(`${LP_DIR}/${p.id}.yaml`, p, `Migrate listassimples ${p.id}`)
+  }
+
+  const counts: Record<string, number> = {}
+  for (const p of projetos) {
+    const back = await readYaml<ListaProjeto>(`${LP_DIR}/${p.id}.yaml`)
+    const n = (back?.lista?.items?.length ?? 0) + (back?.canva?.items?.length ?? 0)
+    const expected = p.lista.items.length + p.canva.items.length
+    if (n !== expected) throw new Error(`Migração: contagem divergente em ${p.name} (${n} ≠ ${expected})`)
+    counts[p.id] = n
+  }
+
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  await writeYaml(LP_MARKER, {
+    migrated_at: new Date().toISOString(),
+    source: 'data/listassimples',
+    projetos: projetos.length,
+    itens: total,
+    por_projeto: counts,
+  }, 'Migrate listassimples → listasprojetos')
+  return { migrated: true, projetos: projetos.length, leituras: total }
+}
+
+
+// ─── PROJETOS (registro compartilhado entre Diário, Literatura e Listas) ──
+// data/projetos/{id}.yaml — só metadados. O conteúdo de cada módulo continua em
+// seus próprios arquivos (data/diario, data/revisoesliteratura, data/listasprojetos)
+// com o mesmo id de projeto, de modo que nada é movido nem reescrito.
+
+const PROJ_DIR = 'data/projetos'
+
+export async function loadRegistroProjetos(): Promise<Projeto[]> {
+  const files = (await listYamls(PROJ_DIR)).filter((f) => !f.split('/').pop()!.startsWith('_'))
+  if (!files.length) return []
+  const results = await Promise.allSettled(files.map((f) => readYaml<Projeto>(f)))
+  const failed = results.filter((r) => r.status === 'rejected').length
+  if (failed) console.error(`[pqLAB] ${failed} projeto(s) do registro não puderam ser lidos`)
+  return results
+    .filter((r): r is PromiseFulfilledResult<Projeto> => r.status === 'fulfilled' && !!r.value?.id)
+    .map((r) => r.value)
+}
+
+export async function saveRegistroProjeto(p: Projeto): Promise<void> {
+  await writeYaml(`${PROJ_DIR}/${p.id}.yaml`, p, `Update projeto ${p.id}`)
+}
+
+export async function deleteRegistroProjeto(id: string): Promise<void> {
+  await deleteYaml(`${PROJ_DIR}/${id}.yaml`, `Delete projeto ${id}`)
 }

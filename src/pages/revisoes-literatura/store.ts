@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { adoptProjetos, mergeProjetos, registerPurger, useRegistro, recentes } from '@/lib/projetosStore'
 import {
   loadLitProjetos, saveLitProjeto, deleteLitProjeto, migrateProximasLeituras,
 } from '@/lib/storage'
@@ -45,7 +46,9 @@ async function load(key: string, demo: boolean) {
   isDemo = demo
   set({ loading: true, error: null, projetos: [] })
   if (demo) {
-    set({ projetos: structuredClone(DEMO_PROJETOS), loading: false })
+    const demoDocs = structuredClone(DEMO_PROJETOS)
+    set({ projetos: demoDocs, loading: false })
+    adoptProjetos('literatura', demoDocs)
     return
   }
   try {
@@ -56,7 +59,7 @@ async function load(key: string, demo: boolean) {
       reportError('Não foi possível migrar as Próximas Leituras — tentaremos novamente na próxima abertura')
     }
     const projetos = await loadLitProjetos()
-    if (loadedFor === key) set({ projetos, loading: false })
+    if (loadedFor === key) { set({ projetos, loading: false }); adoptProjetos('literatura', projetos) }
   } catch {
     if (loadedFor === key) set({ loading: false, error: 'Erro ao carregar projetos' })
   }
@@ -74,11 +77,12 @@ async function persist(p: LitProjeto) {
   inFlight.set(p.id, promise)
 }
 
-export function updateProjeto(id: string, fn: (p: LitProjeto) => LitProjeto) {
-  const cur = state.projetos.find((p) => p.id === id)
-  if (!cur) return
+/** Edita o conteúdo do projeto neste módulo; cria o conteúdo vazio na primeira edição. */
+export function updateProjeto(id: string, fn: (p: LitProjeto) => LitProjeto, name = 'Projeto') {
+  const existing = state.projetos.find((p) => p.id === id)
+  const cur = existing ?? { ...newProjeto(name), id }
   const next = { ...fn(cur), updated_at: new Date().toISOString() }
-  set({ projetos: state.projetos.map((p) => (p.id === id ? next : p)) })
+  set({ projetos: existing ? state.projetos.map((p) => (p.id === id ? next : p)) : [...state.projetos, next] })
   if (isDemo) return
   set({ saving: new Set(state.saving).add(id) })
   const t = timers.get(id)
@@ -90,35 +94,30 @@ export function updateProjeto(id: string, fn: (p: LitProjeto) => LitProjeto) {
   }, 1200))
 }
 
-export function createProjeto(name: string): LitProjeto {
-  const p = newProjeto(name)
-  set({ projetos: [p, ...state.projetos] })
-  if (!isDemo) {
-    set({ saving: new Set(state.saving).add(p.id) })
-    persist(p)
-  }
-  return p
-}
-
-export async function removeProjeto(id: string) {
+async function purge(id: string) {
   const t = timers.get(id)
   if (t) { clearTimeout(t); timers.delete(id) }
+  const had = state.projetos.some((p) => p.id === id)
   set({ projetos: state.projetos.filter((p) => p.id !== id) })
-  if (isDemo) return
+  if (isDemo || !had) return
   await inFlight.get(id)?.catch(() => {})
-  try { await deleteLitProjeto(id) }
-  catch { reportError('Erro ao excluir projeto') }
+  await deleteLitProjeto(id)
 }
+registerPurger('literatura', purge)
 
 export function useLitProjetos() {
   const { user, isDemoMode } = useAuth()
+  const reg = useRegistro()
   const key = `${user?.id ?? 'anon'}:${isDemoMode}`
   useEffect(() => {
     if (user && loadedFor !== key) load(key, isDemoMode)
   }, [key, user, isDemoMode])
-  return useSyncExternalStore(subscribe, () => state)
+  const st = useSyncExternalStore(subscribe, () => state)
+  const projetos = useMemo(
+    () => mergeProjetos(st.projetos, reg.projetos, (r) => ({ ...newProjeto(r.name), id: r.id })),
+    [st.projetos, reg.projetos],
+  )
+  return { projetos, loading: st.loading || reg.loading, saving: st.saving, error: st.error ?? reg.error }
 }
 
-export function recentProjetos(projetos: LitProjeto[], n: number): LitProjeto[] {
-  return [...projetos].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, n)
-}
+export const recentProjetos = recentes

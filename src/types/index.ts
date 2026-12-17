@@ -13,6 +13,7 @@ export interface Anexo {
 
 export interface DiarioEntry {
   id: string
+  projetoId?: string    // entradas antigas (sem projeto) pertencem ao projeto "Diário de Campo (geral)"
   date: string          // YYYY-MM-DD
   title: string
   content: string       // markdown
@@ -224,6 +225,9 @@ export interface ListaSimpleItem {
   x?: number
   y?: number
   tags?: string[]
+  color?: string
+  created_at?: string
+  updated_at?: string
 }
 
 export interface ListaSimples {
@@ -349,6 +353,9 @@ export interface LitProjeto {
   id: string
   name: string
   description?: string
+  starred?: boolean
+  archived?: boolean
+  hidden?: ProjetoHidden
   order?: number
   pastas: LitPasta[]
   leituras: LitLeitura[]
@@ -356,6 +363,83 @@ export interface LitProjeto {
   lacunaTipos: LacunaTipo[]
   lacunas: LacunaLinha[]
   migratedFrom?: string
+  created_at: string
+  updated_at: string
+}
+
+// ─── Módulo Listas e Memorandos (projetos) ────────────────────────────────
+
+export interface CanvaArea {
+  id: string
+  x: number
+  y: number
+  w: number
+  h: number
+  label: string
+  color: string
+}
+
+export interface CanvaNote {
+  id: string
+  x: number
+  y: number
+  w: number
+  text: string
+  color: string
+}
+
+// Traço à mão livre; `pts` é "x,y x,y …" (compacto no YAML)
+export interface CanvaStroke {
+  id: string
+  pts: string
+  color: string
+  width: number
+}
+
+export interface CanvaLink {
+  id: string
+  from: string
+  to: string
+  label?: string
+}
+
+export interface CanvaDoc {
+  items: ListaSimpleItem[]
+  tags: string[]
+  areas: CanvaArea[]
+  notes: CanvaNote[]
+  strokes: CanvaStroke[]
+  links: CanvaLink[]
+}
+
+export interface ListaProjeto {
+  id: string
+  name: string
+  description?: string
+  starred?: boolean
+  archived?: boolean
+  hidden?: ProjetoHidden
+  order?: number
+  lista: { grupos: ListaGrupo[]; items: ListaSimpleItem[] }
+  canva: CanvaDoc
+  migratedFrom?: string
+  created_at: string
+  updated_at: string
+}
+
+// ─── Projetos compartilhados (Diário, Revisões de Literatura, Listas) ─────
+
+export type ProjetoModulo = 'diario' | 'literatura' | 'listas'
+export type ProjetoHidden = Partial<Record<ProjetoModulo, boolean>>
+
+/** Registro único do projeto: nome, descrição, arquivamento e visibilidade por módulo. */
+export interface Projeto {
+  id: string
+  name: string
+  description?: string
+  starred?: boolean
+  archived?: boolean
+  hidden?: ProjetoHidden
   created_at: string
   updated_at: string
 }

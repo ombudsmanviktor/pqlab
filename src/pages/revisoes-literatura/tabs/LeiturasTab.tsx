@@ -6,6 +6,7 @@ import {
 import {
   GripVertical, Star, Pencil, StickyNote, Paperclip, ExternalLink, X, Loader2,
   FolderPlus, Folder, ChevronDown, ChevronRight, Trash2, Search, Library, Check,
+  FileText, Globe, BookOpen,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
@@ -263,6 +264,18 @@ export function LeiturasTab({ projeto, update, attachFile, onGoToSearch }: {
 
 // ─── Linha de leitura ─────────────────────────────────────────────────────
 
+function Thumb({ l }: { l: LitLeitura }) {
+  const isPdf = !!l.attachment
+  const Icon = isPdf ? FileText : l.doi ? BookOpen : l.url ? Globe : Library
+  const tone = isPdf ? 'bg-rose-50 text-rose-400' : l.doi ? 'bg-indigo-50 text-indigo-400' : 'bg-gray-50 text-gray-400'
+  const label = isPdf ? 'PDF anexado' : l.doi ? 'Artigo com DOI' : l.url ? 'Link externo' : 'Referência'
+  return (
+    <div title={label} className={cn('hidden sm:flex w-8 h-10 rounded-md flex-shrink-0 items-center justify-center mt-0.5', tone, l.lido && 'opacity-50')}>
+      <Icon className="w-4 h-4" strokeWidth={1.75} />
+    </div>
+  )
+}
+
 function LeituraRow({
   leitura: l, dragHandleProps, isDragging, dragEnabled, noteOpen, uploading,
   onToggleNote, onEdit, onUpdate, onDelete, onAttach,
@@ -285,7 +298,7 @@ function LeituraRow({
 
   return (
     <div className={cn('group/item border-b border-gray-50 last:border-0', isDragging && 'bg-indigo-50 rounded-md shadow-sm', noteOpen && 'bg-indigo-50/20')}>
-      <div className="flex items-start gap-2 px-3 py-2">
+      <div className="flex items-start gap-2.5 px-3 py-3.5">
         <div {...(dragHandleProps ?? {})}
           className={cn('flex-shrink-0 mt-0.5', dragEnabled ? 'opacity-0 group-hover/item:opacity-40 hover:!opacity-70 cursor-grab' : 'opacity-0 pointer-events-none')}>
           <GripVertical className="w-3.5 h-3.5 text-gray-400" />
@@ -305,6 +318,7 @@ function LeituraRow({
           className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-full flex-shrink-0 mt-px', pcfg.className)}>
           {pcfg.label}
         </button>
+        <Thumb l={l} />
         <div className="flex-1 min-w-0">
           <p className={cn('text-xs leading-relaxed', l.lido ? 'text-gray-400' : 'text-gray-700')}>
             {formatAPA(l)}

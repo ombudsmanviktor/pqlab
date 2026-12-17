@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { authorYear } from '@/lib/referencias'
 import type { LacunaLinha, LacunaTipo, LitProjeto } from '@/types'
 import { allLacunaTipos } from '../constants'
-import { AutoTextarea } from '../AutoTextarea'
+import { AutoTextarea } from '@/components/shared/AutoTextarea'
 import type { ProjetoUpdate } from '../Projeto'
 
 export function LacunasTab({ projeto, update }: { projeto: LitProjeto; update: ProjetoUpdate }) {
