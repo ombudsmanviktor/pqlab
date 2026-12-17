@@ -44,8 +44,14 @@ const VERSIONS: Entry[] = [
         title: 'Listas e Memorandos',
         items: [
           'Tela inicial com dashboard (atualizações recentes, dados e projetos). Cada projeto tem as abas Lista e Canva; as listas e canvas existentes viram projetos (os arquivos antigos são mantidos como backup em data/listassimples)',
-          'Lista: tudo o que já existia (grupos, edição, notas em markdown, mapa mental) com arrastar entre grupos, renomear grupos e exportação em DOCX, PDF, XLS e Markdown',
+          'Lista: mesma largura do Canva, layout mais limpo, opção de lista numerada (a numeração acompanha a reordenação por arrastar) e tudo o que já existia (grupos, edição, notas em markdown, mapa mental) com arrastar entre grupos, renomear grupos e exportação em DOCX, PDF, XLS e Markdown',
           'Canva: tickets com tags, filtro e cores; zoom; desfazer; caneta à mão livre com borracha; notas de texto soltas; áreas hachuradas que agrupam tickets (movem juntos e redimensionam); setas de conexão com rótulo; exportação em PNG, PDF (vetorial) e EPS',
+        ],
+      },
+      {
+        title: 'Fichamentos',
+        items: [
+          'Tags com pílulas coloridas (cor estável por nome) para marcar projetos, temas etc.: edição no formulário e no card, sugestões das tags já usadas, filtro por tag e busca por tag',
         ],
       },
       {

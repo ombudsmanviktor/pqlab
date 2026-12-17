@@ -19,7 +19,6 @@ let readyResolve: () => void = () => {}
 let ready: Promise<void> = new Promise((r) => { readyResolve = r })
 const listeners = new Set<() => void>()
 const errorListeners = new Set<(msg: string) => void>()
-const chains = new Map<string, Promise<void>>()
 const purgers = new Map<ProjetoModulo, (id: string) => Promise<void>>()
 
 export const MODULOS: { id: ProjetoModulo; label: string }[] = [
@@ -61,11 +60,22 @@ async function load(key: string, demo: boolean) {
   }
 }
 
+// A API de conteúdo do GitHub rejeita commits simultâneos na mesma branch (409/422),
+// então todas as gravações do registro entram numa única fila, com novas tentativas.
+let queue: Promise<void> = Promise.resolve()
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 function persist(p: Projeto) {
   if (isDemo) return
-  const prev = chains.get(p.id) ?? Promise.resolve()
-  const next = prev.then(() => saveRegistroProjeto(p)).catch(() => reportError('Erro ao salvar projeto'))
-  chains.set(p.id, next)
+  const latest = () => state.projetos.find((x) => x.id === p.id) ?? p
+  queue = queue.then(async () => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try { await saveRegistroProjeto(latest()); return } catch {
+        if (attempt === 3) { reportError('Erro ao salvar projeto'); return }
+        await wait(600 * (attempt + 1))
+      }
+    }
+  })
 }
 
 export function createRegistro(name: string, description?: string): Projeto {
@@ -98,7 +108,7 @@ export async function removeRegistro(id: string) {
   set({ projetos: state.projetos.filter((p) => p.id !== id) })
   if (isDemo) { await Promise.all([...purgers.values()].map((fn) => fn(id))); return }
   try {
-    await (chains.get(id) ?? Promise.resolve())
+    await queue
     await Promise.all([...purgers.values()].map((fn) => fn(id)))
     await deleteRegistroProjeto(id)
   } catch {

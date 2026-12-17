@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToastContainer } from '@/components/ui/toast'
+import { TagEditor, TagPill } from '@/components/shared/TagPills'
 import { InlineMarkdownField } from '@/components/shared/MarkdownEditor'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWikiLinks, extractWikiLinks } from '@/contexts/WikiLinkContext'
@@ -254,6 +255,7 @@ function exportAllCSV(fichamentos: Fichamento[]) {
 // ─── Fichamento form dialog ────────────────────────────────────────────────
 
 interface FichamentoFormProps {
+  allTags?: string[]
   open: boolean
   onClose: () => void
   onSave: (f: Fichamento) => void
@@ -261,7 +263,8 @@ interface FichamentoFormProps {
   isDemoMode: boolean
 }
 
-function FichamentoForm({ open, onClose, onSave, initial, isDemoMode }: FichamentoFormProps) {
+function FichamentoForm({ open, onClose, onSave, initial, isDemoMode, allTags = [] }: FichamentoFormProps) {
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? [])
   const id = useRef(initial?.id ?? crypto.randomUUID()).current
   const [title, setTitle] = useState(initial?.title ?? '')
   const [authorsInput, setAuthorsInput] = useState((initial?.authors ?? []).join('; '))
@@ -287,6 +290,7 @@ function FichamentoForm({ open, onClose, onSave, initial, isDemoMode }: Fichamen
       setUrl(initial?.url ?? '')
       setAttachment(initial?.attachment)
       setManualMeta(!!initial)
+      setTags(initial?.tags ?? [])
     }
   }, [open, initial]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -344,6 +348,7 @@ function FichamentoForm({ open, onClose, onSave, initial, isDemoMode }: Fichamen
       attachment,
       summary: initial?.summary ?? '',
       subEntries: initial?.subEntries ?? [],
+      tags,
       created_at: initial?.created_at ?? now,
       updated_at: now,
     })
@@ -424,6 +429,11 @@ function FichamentoForm({ open, onClose, onSave, initial, isDemoMode }: Fichamen
             )}
           </div>
 
+          <div className="space-y-1.5">
+            <Label>Tags (projetos, temas…)</Label>
+            <TagEditor tags={tags} onChange={setTags} suggestions={allTags} />
+          </div>
+
           <p className="text-xs text-gray-400 italic">Após salvar, o resumo e as anotações podem ser editados diretamente no card.</p>
         </div>
         <DialogFooter>
@@ -465,7 +475,9 @@ function ReferenceBlock({ fichamento, format }: { fichamento: Fichamento; format
 
 // ─── Fichamento card ────────────────────────────────────────────────────────
 
-function FichamentoCard({ f, refFormat, onEdit, onDelete, onUpdate, isDemoMode, defaultExpanded = false }: {
+function FichamentoCard({ f, refFormat, onEdit, onDelete, onUpdate, isDemoMode, defaultExpanded = false, allTags = [], onTagClick }: {
+  allTags?: string[]
+  onTagClick?: (t: string) => void
   f: Fichamento
   refFormat: 'abnt' | 'apa' | 'tabela'
   onEdit: () => void
@@ -543,6 +555,13 @@ function FichamentoCard({ f, refFormat, onEdit, onDelete, onUpdate, isDemoMode, 
               {data.subEntries.length > 0 && (
                 <Badge variant="secondary" className="text-xs">{data.subEntries.length} anotaç{data.subEntries.length > 1 ? 'ões' : 'ão'}</Badge>
               )}
+            </div>
+            <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+              {expanded
+                ? <TagEditor tags={data.tags ?? []} suggestions={allTags} onChange={(t) => updateContent({ ...data, tags: t })} />
+                : (data.tags ?? []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">{(data.tags ?? []).map((t) => <TagPill key={t} tag={t} onClick={onTagClick ? () => onTagClick(t) : undefined} />)}</div>
+                )}
             </div>
 
             {expanded && (
@@ -688,6 +707,7 @@ export function Fichamentos() {
   const [fichamentos, setFichamentos] = useState<Fichamento[]>(isDemoMode ? DEMO : [])
   const [loading, setLoading] = useState(!isDemoMode)
   const [search, setSearch] = useState('')
+  const [tagFilter, setTagFilter] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'cards'>('list')
   const [refFormat, setRefFormat] = useState<'abnt' | 'apa' | 'tabela'>('abnt')
   const [formOpen, setFormOpen] = useState(false)
@@ -715,14 +735,17 @@ export function Fichamentos() {
     })))
   }, [fichamentos, register])
 
+  const allTags = Array.from(new Set(fichamentos.flatMap((f) => f.tags ?? []))).sort((a, b) => a.localeCompare(b))
   const filtered = fichamentos.filter((f) => {
+    if (tagFilter && !(f.tags ?? []).includes(tagFilter)) return false
     if (!search) return true
     const q = search.toLowerCase()
     return (
       f.title.toLowerCase().includes(q) ||
       f.authors.some((a) => a.toLowerCase().includes(q)) ||
       (f.journal ?? '').toLowerCase().includes(q) ||
-      f.summary.toLowerCase().includes(q)
+      f.summary.toLowerCase().includes(q) ||
+      (f.tags ?? []).some((t) => t.toLowerCase().includes(q))
     )
   })
 
@@ -810,6 +833,13 @@ export function Fichamentos() {
         </div>
       </div>
 
+      {allTags.length > 0 && (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {allTags.map((t) => <TagPill key={t} tag={t} active={tagFilter === t} onClick={() => setTagFilter(tagFilter === t ? null : t)} />)}
+          {tagFilter && <button onClick={() => setTagFilter(null)} className="text-xs text-gray-500 underline ml-1">Limpar filtro</button>}
+        </div>
+      )}
+
       {/* List */}
       {loading ? (
         <div className="flex justify-center py-16">
@@ -829,6 +859,7 @@ export function Fichamentos() {
               onUpdate={(upd) => setFichamentos((prev) => prev.map((x) => x.id === upd.id ? upd : x))}
               isDemoMode={isDemoMode}
               defaultExpanded={expandedId === f.id}
+              allTags={allTags} onTagClick={(t) => setTagFilter(t)}
             />
           ))}
         </div>
@@ -841,6 +872,7 @@ export function Fichamentos() {
               onUpdate={(upd) => setFichamentos((prev) => prev.map((x) => x.id === upd.id ? upd : x))}
               isDemoMode={isDemoMode}
               defaultExpanded={expandedId === f.id}
+              allTags={allTags} onTagClick={(t) => setTagFilter(t)}
             />
           ))}
         </div>
@@ -852,6 +884,7 @@ export function Fichamentos() {
         onSave={handleSave}
         initial={editing}
         isDemoMode={isDemoMode}
+        allTags={allTags}
       />
     </div>
   )

@@ -46,12 +46,12 @@ export function exportListaMarkdown(p: ListaProjeto) {
   if (p.description) lines.push(p.description, '')
   for (const s of sections(p)) {
     if (s.title) lines.push(`## ${s.title}`, '')
-    for (const it of s.items) {
-      lines.push(`- **${it.title}**`)
+    s.items.forEach((it, n) => {
+      lines.push(p.lista.numbered ? `${n + 1}. **${it.title}**` : `- **${it.title}**`)
       if (it.description) {
-        for (const l of it.description.split('\n')) lines.push(`  ${l}`)
+        for (const l of it.description.split('\n')) lines.push(`   ${l}`)
       }
-    }
+    })
     lines.push('')
   }
   download(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }), `${base(p)}.md`)
@@ -61,7 +61,7 @@ export function exportListaMarkdown(p: ListaProjeto) {
 
 export function exportListaXLS(p: ListaProjeto) {
   const rows: string[][] = [['Grupo', 'Item', 'Notas']]
-  for (const s of sections(p)) for (const it of s.items) rows.push([s.title ?? '', it.title, stripMd(it.description)])
+  for (const s of sections(p)) for (const it of s.items) rows.push([s.title ?? '', (p.lista.numbered ? `${s.items.indexOf(it) + 1}. ` : '') + it.title, stripMd(it.description)])
   const ws = XLSX.utils.aoa_to_sheet(rows)
   ws['!cols'] = [{ wch: 24 }, { wch: 50 }, { wch: 80 }]
   const wb = XLSX.utils.book_new()
@@ -94,13 +94,14 @@ export function exportListaPDF(p: ListaProjeto) {
       write(s.title.toUpperCase(), M, 10, 'bold', [234, 88, 12], 5)
       doc.setDrawColor(253, 186, 116); doc.line(M, y, M + W, y); y += 3
     }
-    for (const it of s.items) {
+    s.items.forEach((it, n) => {
       ensure(10)
-      doc.setFillColor(251, 146, 60); doc.circle(M + 1.5, y + 2.4, 0.9, 'F')
+      if (p.lista.numbered) { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(234, 88, 12); doc.text(`${n + 1}.`, M + 4, y + 4, { align: 'right' }) }
+      else { doc.setFillColor(251, 146, 60); doc.circle(M + 1.5, y + 2.4, 0.9, 'F') }
       write(it.title, M + 5, 11, 'bold', [30, 30, 30], 5.2, W - 5)
       if (it.description) write(stripMd(it.description), M + 5, 9.5, 'normal', [90, 90, 90], 4.4, W - 5)
       y += 2.2
-    }
+    })
   }
   doc.save(`${base(p)}.pdf`)
 }
@@ -116,8 +117,8 @@ export async function exportListaDocx(p: ListaProjeto) {
   }
   for (const s of sections(p)) {
     if (s.title) children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: s.title })] }))
-    for (const it of s.items) {
-      children.push(new Paragraph({ bullet: { level: 0 }, spacing: { before: 60 }, children: [new TextRun({ text: it.title, bold: true })] }))
+    s.items.forEach((it, n) => {
+      children.push(new Paragraph({ ...(p.lista.numbered ? { indent: { left: 360 } } : { bullet: { level: 0 } }), spacing: { before: 60 }, children: [new TextRun({ text: (p.lista.numbered ? `${n + 1}. ` : '') + it.title, bold: true })] }))
       if (it.description) {
         for (const line of stripMd(it.description).split('\n').filter((l) => l.trim())) {
           children.push(new Paragraph({
@@ -126,7 +127,7 @@ export async function exportListaDocx(p: ListaProjeto) {
           }))
         }
       }
-    }
+    })
   }
   const blob = await Packer.toBlob(new Document({ sections: [{ children }] }))
   download(blob, `${base(p)}.docx`)

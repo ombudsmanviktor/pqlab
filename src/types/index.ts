@@ -84,6 +84,7 @@ export interface Fichamento {
   attachment?: Anexo    // PDF attachment
   summary: string       // markdown
   subEntries: FichamentoSubEntry[]
+  tags?: string[]
   created_at: string
   updated_at: string
 }
@@ -420,7 +421,7 @@ export interface ListaProjeto {
   archived?: boolean
   hidden?: ProjetoHidden
   order?: number
-  lista: { grupos: ListaGrupo[]; items: ListaSimpleItem[] }
+  lista: { grupos: ListaGrupo[]; items: ListaSimpleItem[]; numbered?: boolean }
   canva: CanvaDoc
   migratedFrom?: string
   created_at: string

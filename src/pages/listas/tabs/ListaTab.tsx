@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd'
 import {
   List, Plus, Edit2, GripVertical, X, ChevronDown, ChevronUp, FolderPlus, Network,
-  Download, FileText, FileSpreadsheet, FileDown, FileType2,
+  Download, ListOrdered, FileText, FileSpreadsheet, FileDown, FileType2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -99,33 +99,40 @@ export function ListaTab({ projeto, update }: { projeto: ListaProjeto; update: U
 
   function renderItem(item: ListaSimpleItem, index: number) {
     const isOpen = expanded.has(item.id)
+    const numbered = !!projeto.lista.numbered
     return (
       <Draggable key={item.id} draggableId={item.id} index={index}>
         {(provided, snap) => (
-          <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps}
-            className={cn('flex flex-col border rounded-lg overflow-hidden bg-white transition-all cursor-grab active:cursor-grabbing', snap.isDragging && 'shadow-lg border-orange-300')}>
-            <div className="flex items-center gap-2 px-3 py-2">
-              <GripVertical className="w-3.5 h-3.5 text-gray-300 shrink-0" />
-              <span className="w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0" />
-              <input value={item.title} onClick={(e) => e.stopPropagation()}
-                onChange={(e) => { e.stopPropagation(); patchItem(item.id, { title: e.target.value }) }}
-                className="flex-1 text-sm font-medium text-gray-900 bg-transparent focus:outline-none cursor-text" placeholder="Título do item" />
-              {item.description && (
-                <button onClick={(e) => { e.stopPropagation(); toggleExpand(item.id) }} className="p-1 text-gray-400 hover:text-gray-600 shrink-0">
-                  {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          <div ref={provided.innerRef} {...provided.draggableProps}
+            className={cn('group/row bg-white transition-colors hover:bg-orange-50/40', snap.isDragging && 'shadow-lg rounded-lg ring-1 ring-orange-300')}>
+            <div className="flex items-center gap-3 px-3 py-3">
+              <span {...provided.dragHandleProps} title="Arrastar para reordenar" className="cursor-grab active:cursor-grabbing text-gray-300 group-hover/row:text-gray-400 shrink-0">
+                <GripVertical className="w-4 h-4" />
+              </span>
+              {numbered
+                ? <span className="w-7 text-right text-sm font-semibold tabular-nums text-orange-500 shrink-0">{index + 1}.</span>
+                : <span className="w-1.5 h-1.5 rounded-full bg-orange-300 shrink-0" />}
+              <input value={item.title}
+                onChange={(e) => patchItem(item.id, { title: e.target.value })}
+                className="flex-1 min-w-0 text-[15px] text-gray-800 bg-transparent focus:outline-none" placeholder="Título do item" />
+              <div className="flex items-center gap-0.5 shrink-0">
+                {item.description && (
+                  <button onClick={() => toggleExpand(item.id)} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md">
+                    {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                )}
+                <button onClick={() => { setEditingItem(item); setDetailOpen(true) }} title="Editar" className="p-1.5 text-gray-300 group-hover/row:text-gray-400 hover:!text-green-600 rounded-md">
+                  <Edit2 className="w-4 h-4" />
                 </button>
-              )}
-              <button onClick={(e) => { e.stopPropagation(); setEditingItem(item); setDetailOpen(true) }} className="p-1 text-gray-400 hover:text-green-600 shrink-0">
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-              <button onClick={(e) => { e.stopPropagation(); setLista((l) => ({ ...l, items: l.items.filter((x) => x.id !== item.id) })) }}
-                className="p-1 text-gray-400 hover:text-red-500 shrink-0">
-                <X className="w-3.5 h-3.5" />
-              </button>
+                <button onClick={() => setLista((l) => ({ ...l, items: l.items.filter((x) => x.id !== item.id) }))} title="Excluir"
+                  className="p-1.5 text-gray-300 group-hover/row:text-gray-400 hover:!text-red-500 rounded-md">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             {isOpen && item.description && (
-              <div className="px-8 pb-3 border-t border-gray-100">
-                <MarkdownRenderer content={item.description} className="text-sm" />
+              <div className="pl-[4.25rem] pr-4 pb-3 -mt-1">
+                <MarkdownRenderer content={item.description} className="text-sm text-gray-600" />
               </div>
             )}
           </div>
@@ -135,7 +142,7 @@ export function ListaTab({ projeto, update }: { projeto: ListaProjeto; update: U
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
         <p className="text-sm text-gray-500 flex-1">{items.length} item{items.length !== 1 ? 's' : ''}</p>
         <div className="flex border border-orange-200 rounded-md overflow-hidden bg-white/70">
@@ -148,6 +155,10 @@ export function ListaTab({ projeto, update }: { projeto: ListaProjeto; update: U
             <Network className="w-3.5 h-3.5" /> Mapa
           </button>
         </div>
+        <button onClick={() => setLista((l) => ({ ...l, numbered: !l.numbered }))} title="Numerar itens (a numeração acompanha a ordem)"
+          className={cn('flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors', projeto.lista.numbered ? 'bg-orange-500 border-orange-500 text-white' : 'border-gray-200 text-gray-500 hover:bg-gray-50')}>
+          <ListOrdered className="w-4 h-4" /> Numerada
+        </button>
         <Popover open={exportOpen} onOpenChange={setExportOpen}>
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5" disabled={items.length === 0}>
@@ -221,11 +232,11 @@ export function ListaTab({ projeto, update }: { projeto: ListaProjeto; update: U
                     <Droppable droppableId={id}>
                       {(prov, snap) => (
                         <div ref={prov.innerRef} {...prov.droppableProps}
-                          className={cn('space-y-1.5 min-h-[2rem] rounded-lg', snap.isDraggingOver && 'bg-orange-50/40')}>
+                          className={cn('min-h-[2.5rem] rounded-xl bg-white border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden', snap.isDraggingOver && 'bg-orange-50/60 border-orange-200')}>
                           {colItems.map((item, idx) => renderItem(item, idx))}
                           {prov.placeholder}
                           {colItems.length === 0 && grupo && (
-                            <p className="text-xs text-gray-300 px-2 py-1.5">Grupo vazio — arraste itens para cá</p>
+                            <p className="text-xs text-gray-300 px-4 py-3">Grupo vazio — arraste itens para cá</p>
                           )}
                         </div>
                       )}
