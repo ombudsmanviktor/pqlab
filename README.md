@@ -2,13 +2,13 @@
 
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.22756527-blue)](https://doi.org/10.5281/zenodo.22756527)
 
-O pqLAB é uma ferramenta web de organização de pesquisa qualitativa que centraliza em uma única interface seis instrumentos de trabalho acadêmico: diário de campo, listas, tarefas, favoritos, fichamentos e planos de curso, todos conectados por [[links internos]] navegáveis. Os dados são armazenados diretamente no repositório GitHub privado do próprio usuário, sem servidor intermediário, e uma visualização em grafo revela automaticamente as conexões temáticas entre o material registrado, formando um mapa mental, capaz de fornecer *insights* sobre sua própria investigação.
+O pqLAB é uma ferramenta web de organização de pesquisa qualitativa que centraliza em uma única interface os instrumentos do trabalho acadêmico: diário de campo, revisões de literatura, listas e canvas, tarefas, favoritos, fichamentos, arguições e pareceres, planos de curso e submissões, todos conectados por [[links internos]] navegáveis. Diário de Campo, Revisões de Literatura e Listas e Memorandos se organizam em **projetos compartilhados**: um mesmo projeto de pesquisa reúne suas entradas de campo, sua revisão bibliográfica e suas listas e mapas. Os dados são armazenados diretamente no repositório GitHub privado do próprio usuário, sem servidor intermediário, e uma visualização em grafo revela automaticamente as conexões temáticas entre o material registrado, formando um mapa mental, capaz de fornecer *insights* sobre sua própria investigação.
 
 <img src="screenshots/ombudsman-logo.png" alt="Desenvolvido por Viktor Chagas" align="right" width="100">O software foi desenvolvido por [Viktor Chagas](https://scholar.google.com/citations?user=F02DKoAAAAAJ&hl=en) e pelo [coLAB/UFF](http://colab-uff.github.io), com auxílio do Claude Code Sonnet 4.6 para as tarefas de programação. Os autores agradecem a Rafael Cardoso Sampaio pelos comentários e sugestões de adoção de ferramentas de IA, que levaram ao planejamento inicial da aplicação.
 
 # :octocat: Frameworks
 
-O pqLAB foi desenvolvido em TypeScript com React 19 como framework de interface, utilizando Vite 7 como bundler e servidor de desenvolvimento. A estilização é feita com Tailwind CSS v4 (via plugin oficial para Vite). Para roteamento foi utilizado React Router v7 com rotas aninhadas, e o gerenciamento de dados assíncronos é feito com TanStack Query v5. Os componentes de interface seguem o padrão shadcn/ui, construídos sobre primitivos Radix UI com utilitários cva, clsx e tailwind-merge. Recursos adicionais incluem @hello-pangea/dnd para drag-and-drop no kanban, Recharts para gráficos, jsPDF + jspdf-autotable para exportação em PDF, xlsx para planilhas e js-yaml para serialização dos dados e SVG puro para o grafo, além de opcionalmente integrar com Firebase.
+O pqLAB foi desenvolvido em TypeScript com React 19 como framework de interface, utilizando Vite 7 como bundler e servidor de desenvolvimento. A estilização é feita com Tailwind CSS v4 (via plugin oficial para Vite). Para roteamento foi utilizado React Router v7 com rotas aninhadas, e o gerenciamento de dados assíncronos é feito com TanStack Query v5. Os componentes de interface seguem o padrão shadcn/ui, construídos sobre primitivos Radix UI com utilitários cva, clsx e tailwind-merge. Recursos adicionais incluem @hello-pangea/dnd para drag-and-drop (kanban, listas e pastas), Recharts para gráficos, jsPDF + jspdf-autotable para exportação em PDF, docx para documentos Word, xlsx para planilhas, pdf.js para ler metadados de PDFs, OpenAlex e CrossRef para busca bibliográfica e js-yaml para serialização dos dados e SVG puro para o grafo, além de opcionalmente integrar com Firebase.
 
 Toda a persistência de dados ocorre diretamente no repositório GitHub do usuário por meio da GitHub Contents API (REST), sem banco de dados externo. Os dados são armazenados em arquivos YAML e anexos em base64, organizados por entidade no repositório. O projeto não depende de nenhum serviço de backend próprio — o navegador se comunica diretamente com as APIs do GitHub e do Firebase.
 
@@ -20,34 +20,55 @@ Toda a persistência de dados ocorre diretamente no repositório GitHub do usuá
 
 ## :gem: Módulos
 
+### Projetos compartilhados
+
+Diário de Campo, Revisões de Literatura e Listas e Memorandos usam a **mesma lista de projetos**: criar ou excluir um projeto em um módulo vale para os três. O usuário pode **arquivar** projetos (de forma integrada, em todos os módulos) e **ocultá-los** módulo a módulo — ocultar em um não oculta nos outros. Projetos ocultos e arquivados ficam sempre disponíveis em seções recolhidas logo abaixo dos projetos, e a sidebar mostra os três projetos mais recentes de cada módulo ativo. Todos os módulos de projeto abrem em um dashboard com atualizações recentes, dados e projetos.
+
 ### 1. Diário de Campo
 
-Registre, em entradas cronológicas, como um diário de campo, os principais encontros e acontecimentos relacionados à sua pesquisa. O módulo permite documentar momentos importantes de sua investigação, criando [[links internos]] para associar episódios ou sujeitos, e etiquetas para classificar temas. O compilado de todos os registros ou as entradas do diário individualmente podem ser exportados em diferentes formatos e o usuário pode ainda favoritar suas anotações mais importantes.
+Registre, em entradas cronológicas organizadas por projeto, os principais encontros e acontecimentos relacionados à sua pesquisa. O módulo permite documentar momentos importantes de sua investigação, criando [[links internos]] para associar episódios ou sujeitos. O compilado de todos os registros ou as entradas individualmente podem ser exportados em diferentes formatos e o usuário pode ainda favoritar suas anotações mais importantes.
 
 ![pqLAB](./screenshots/01-diario.png)
 
 ![pqLAB](./screenshots/01-diario-exp.png)
 
 
-### 2. Listas e Memorandos
+### 2. Revisões de Literatura
 
-Organize listas e memorandos livremente. Se sua pesquisa é ancorada em fichas ou anotações de campo esparsas, que funcionam como memorandos, conforme o jargão empregado na *Grounded Theory*, este módulo pode lhe ajudar a dar conta de visualizar padrões e reconhecer tendências de forma exploratória. Também permite organizar um sumário de capítulos para seu livro, tese ou dissertação.
+Organize a revisão bibliográfica de cada projeto em quatro abas: **Próximas Leituras** (pastas, prioridades, lido/a ler, estrelas, anotações e anexos), **Busca de Referências** (busca acadêmica via OpenAlex, DOI via CrossRef e leitura de metadados de PDFs), **Matriz de Literatura** (marco teórico, tese, hipóteses, metodologia, limitações e achados, com colunas personalizadas e exportação em XLS, Markdown e PDF) e **Mapa de Lacunas** de pesquisa.
+
+![pqLAB](./screenshots/10-literatura.png)
+
+![pqLAB](./screenshots/10-literatura-leituras.png)
+
+![pqLAB](./screenshots/10-literatura-busca.png)
+
+![pqLAB](./screenshots/10-literatura-matriz.png)
+
+![pqLAB](./screenshots/10-literatura-lacunas.png)
+
+
+### 3. Listas e Memorandos
+
+Cada projeto tem uma aba **Lista** — com grupos, numeração opcional, arrastar e soltar, notas em markdown, mapa mental e exportação em DOCX, PDF, XLS e Markdown — e uma aba **Canva**, um quadro livre de tickets com tags e cores, anotações à mão livre, notas de texto, áreas hachuradas que agrupam tickets, setas de conexão, zoom, desfazer e exportação em PNG, PDF e EPS. Se sua pesquisa é ancorada em fichas ou anotações de campo esparsas, que funcionam como memorandos, conforme o jargão da *Grounded Theory*, este módulo ajuda a visualizar padrões e tendências de forma exploratória, e também a organizar o sumário de um livro, tese ou dissertação.
 
 ![pqLAB](./screenshots/02-listas.png)
 
 ![pqLAB](./screenshots/02-listas-exp.png)
 
+![pqLAB](./screenshots/02-listas-canva.png)
 
-### 3. Tarefas
 
-Gerencie as principais tarefas relacionadas à sua pesquisa, incluindo metas abrangentes, compromissos específicos e prazos. O módulo apresenta ainda uma visualização para acompanhamento do progresso de suas atividades.
+### 4. Tarefas
+
+Gerencie as principais tarefas relacionadas à sua pesquisa, incluindo metas abrangentes, compromissos específicos e prazos, agora com o mesmo layout limpo das listas. O módulo apresenta ainda uma visualização para acompanhamento do progresso de suas atividades.
 
 ![pqLAB](./screenshots/03-tarefas.png)
 
 ![pqLAB](./screenshots/03-tarefas-exp.png)
 
 
-### 4. Favoritos
+### 5. Favoritos
 
 Guarde links, artigos e documentos em arquivos importantes, salvando todos os favoritos de sua pesquisa em um só local. O módulo permite trabalhar tanto com URLs quanto com arquivos como PDF, ePUB e DOC, importando automaticamente os metadados dos documentos anexados. Há ainda opção para assinar o feed RSS de blogs e portais importantes para sua pesquisa.
 
@@ -56,16 +77,25 @@ Guarde links, artigos e documentos em arquivos importantes, salvando todos os fa
 ![pqLAB](./screenshots/04-bookmarks-exp.png)
 
 
-### 5. Fichamentos
+### 6. Fichamentos
 
-Construa fichamentos sobre referências bibliográficas e leituras importantes para sua pesquisa. O módulo organiza e documenta suas leituras em diferentes padrões de normatização (ABNT/APA) e permite ainda inserir comentários e citações página a página, além de facilitar a exportação do fichamento em diferentes formatos de arquivo.
+Construa fichamentos sobre referências bibliográficas e leituras importantes para sua pesquisa. O módulo organiza e documenta suas leituras em diferentes padrões de normatização (ABNT/APA), permite inserir comentários e citações página a página, **etiquetar os fichamentos com tags coloridas** (nomes de projetos, temas etc.) e filtrá-los por tag, além de exportar em diferentes formatos.
 
 ![pqLAB](./screenshots/05-fichamentos.png)
 
 ![pqLAB](./screenshots/05-fichamentos-exp.png)
 
 
-### 6. Planos
+### 7. Arguições e Pareceres
+
+Prepare arguições de bancas e pareceres, com edição inline em markdown e exportação para Word.
+
+![pqLAB](./screenshots/08-revisoes.png)
+
+![pqLAB](./screenshots/08-revisoes-exp.png)
+
+
+### 8. Planos
 
 Cadastre planos de trabalho ou programas de disciplinas, associando a descrição de atividades e recomendações de leitura a datas específicas e organizando por temas, em um sistema simples de *drag and drop*. Os planos podem ser ainda exportados em diferentes formatos para fácil compartilhamento.
 
@@ -74,7 +104,7 @@ Cadastre planos de trabalho ou programas de disciplinas, associando a descriçã
 ![pqLAB](./screenshots/06-planos-exp.png)
 
 
-### 7. Submissões
+### 9. Submissões
 
 Gerencie o ciclo de vida dos artigos submetidos a periódicos e congressos em um quadro Kanban com cinco colunas: Purgatório, Resumo ou Draft, Queue, Em Avaliação e Aguardando Publicação. Cada submissão pode ter autores, resumo e um log cronológico de eventos (submissões, rodadas de revisão, aceites e recusas) registrado na forma de uma linha do tempo.
 
@@ -83,16 +113,13 @@ Gerencie o ciclo de vida dos artigos submetidos a periódicos e congressos em um
 ![pqLAB](./screenshots/09-submissoes-exp.png)
 
 
-### 8. Visualização em Mapa
+### 10. Visualização em Mapa
 
-Acompanhe e visualize as associações construídas a partir de [[links internos]] nas suas anotações de diário de campo, tarefas, fichamentos e outros módulos em um mapa mental interativo, produzido a partir de um grafo *force-directed* gerado automaticamente com os dados providos pelos módulos.
+Acompanhe e visualize as associações construídas a partir de [[links internos]] nas suas anotações de diário de campo, tarefas, fichamentos, listas e outros módulos em um mapa mental interativo, produzido a partir de um grafo *force-directed* gerado automaticamente com os dados providos pelos módulos.
 
 ![pqLAB](./screenshots/07-mapa.png)
 
 ![pqLAB](./screenshots/07-mapa-exp.png)
-
-
-
 
 
 ---
@@ -191,8 +218,16 @@ npm run dev        # http://localhost:5173
 meus-dados-pq/
 │
 ├── data/
-│   ├── diario/
-│   │   ├── {uuid}.yaml        ← uma entrada por arquivo
+│   ├── projetos/              ← registro único de projetos (nome, arquivado, oculto por módulo)
+│   │   └── {uuid}.yaml
+│   │
+│   ├── diario/                ← entradas; o campo projetoId liga a um projeto
+│   │   └── {uuid}.yaml
+│   │
+│   ├── revisoesliteratura/    ← conteúdo de Revisões de Literatura (um arquivo por projeto)
+│   │   └── {uuid}.yaml
+│   │
+│   ├── listasprojetos/        ← conteúdo de Listas e Memorandos: lista + canva (um arquivo por projeto)
 │   │   └── {uuid}.yaml
 │   │
 │   ├── bookmarks/
@@ -207,21 +242,38 @@ meus-dados-pq/
 │   ├── planos/
 │   │   └── {uuid}.yaml
 │   │
+│   ├── revisoes/              ← Arguições e Pareceres
+│   │   └── {uuid}.yaml
+│   │
 │   ├── listas/                ← Tarefas (com checkbox)
 │   │   └── {uuid}.yaml
 │   │
-│   └── listassimples/         ← Listas e Memorandos (sem checkbox)
-│       └── {uuid}.yaml
+│   ├── proximasleituras/      ← legado (v0.14β): mantido como backup após a migração
+│   └── listassimples/         ← legado (v0.15β): mantido como backup após a migração
 │
 └── attachments/
     ├── diario/{id}/{arquivo}   ← PDFs, imagens etc. por módulo
+    ├── revisoesliteratura/{projetoId}/{arquivo}
     ├── bookmarks/{id}/{arquivo}
     └── fichamentos/{id}/{arquivo}
 ```
 
 ## Changelog
 
-### v0.15β — 17 de dezembro de 2026 (versão atual estável)
+### v0.16β — 17 de dezembro de 2026 (versão atual estável)
+
+#### Canva · Tarefas · Fichamentos · README
+
+- **Canva:** botão **Limpar tudo** ao lado de Desfazer (com confirmação; dá para desfazer em seguida)
+- **Tarefas:** layout mais limpo e elegante, igual ao de Listas — grupos em cartões suaves, linhas divisórias finas, alça de arraste e ações que aparecem ao passar o mouse
+- **Listas:** aba Lista com a mesma largura do Canva, novo visual e **modo numerado** (a numeração acompanha a reordenação por arrastar e vai para as exportações)
+- **Fichamentos:** **tags com pílulas coloridas** (cor estável por nome), edição no formulário e no card, sugestões, filtro e busca por tag
+- **Correção:** o registro de projetos agora grava em fila, com novas tentativas, evitando o erro "Erro ao salvar projeto" na primeira abertura
+- README reformulado com todos os módulos e novos prints
+
+### v0.15β — 17 de dezembro de 2026
+
+#### Projetos compartilhados · Listas e Memorandos com Canva · Diário de Campo por projeto
 
 - **Projetos compartilhados** entre Diário de Campo, Revisões de Literatura e Listas e Memorandos: criar/excluir vale para os três; arquivar é integrado; ocultar é por módulo (seções recolhidas "Ocultos" e "Arquivados")
 - **Diário de Campo** com dashboard e entradas por projeto; entradas antigas vão para "Diário de Campo (geral)"

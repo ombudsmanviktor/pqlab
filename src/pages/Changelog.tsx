@@ -18,9 +18,31 @@ interface Entry {
 
 const VERSIONS: Entry[] = [
   {
-    version: 'v0.15β',
+    version: 'v0.16β',
     date: '17 de dezembro de 2026',
     current: true,
+    headline: 'Canva: limpar tudo · Tarefas com novo layout · Tags em Fichamentos',
+    sections: [
+      {
+        title: 'Novidades',
+        items: [
+          'Canva: botão Limpar tudo ao lado de Desfazer (com confirmação; é possível desfazer em seguida)',
+          'Tarefas: layout mais limpo e elegante, igual ao de Listas — grupos em cartões suaves, linhas divisórias finas, alça de arraste e ações visíveis ao passar o mouse',
+          'Listas: aba Lista com a mesma largura do Canva, novo visual e modo numerado (a numeração acompanha a reordenação por arrastar e entra nas exportações)',
+          'Fichamentos: tags com pílulas coloridas (cor estável por nome), edição no formulário e no card, sugestões das tags já usadas, filtro e busca por tag',
+        ],
+      },
+      {
+        title: 'Correções',
+        items: [
+          'Registro de projetos: as gravações agora entram em fila com novas tentativas, evitando o aviso "Erro ao salvar projeto" ao abrir o app pela primeira vez após a atualização',
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v0.15β',
+    date: '17 de dezembro de 2026',
     headline: 'Projetos compartilhados · Listas e Memorandos com Canva · Diário de Campo por projeto',
     sections: [
       {
@@ -46,12 +68,6 @@ const VERSIONS: Entry[] = [
           'Tela inicial com dashboard (atualizações recentes, dados e projetos). Cada projeto tem as abas Lista e Canva; as listas e canvas existentes viram projetos (os arquivos antigos são mantidos como backup em data/listassimples)',
           'Lista: mesma largura do Canva, layout mais limpo, opção de lista numerada (a numeração acompanha a reordenação por arrastar) e tudo o que já existia (grupos, edição, notas em markdown, mapa mental) com arrastar entre grupos, renomear grupos e exportação em DOCX, PDF, XLS e Markdown',
           'Canva: tickets com tags, filtro e cores; zoom; desfazer; caneta à mão livre com borracha; notas de texto soltas; áreas hachuradas que agrupam tickets (movem juntos e redimensionam); setas de conexão com rótulo; exportação em PNG, PDF (vetorial) e EPS',
-        ],
-      },
-      {
-        title: 'Fichamentos',
-        items: [
-          'Tags com pílulas coloridas (cor estável por nome) para marcar projetos, temas etc.: edição no formulário e no card, sugestões das tags já usadas, filtro por tag e busca por tag',
         ],
       },
       {
