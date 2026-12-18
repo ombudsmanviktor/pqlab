@@ -571,52 +571,53 @@ function TarefaEditor({ lista, onSave, onClose }: { lista: Lista; onSave: (l: Li
     const isDueToday = !item.done && item.dueDate && item.dueDate === today
     return (
       <Draggable key={item.id} draggableId={item.id} index={dragIndex}>
-        {(provided) => (
+        {(provided, snap) => (
           <div
             ref={provided.innerRef}
             {...provided.draggableProps}
-            {...provided.dragHandleProps}
-            className={`flex flex-col border rounded-lg overflow-hidden bg-white transition-all cursor-grab active:cursor-grabbing ${item.done ? 'opacity-55' : ''} ${isOverdue ? 'border-red-300' : ''}`}
+            className={`group/row bg-white transition-colors hover:bg-pink-50/40 ${item.done ? 'opacity-60' : ''} ${snap.isDragging ? 'shadow-lg rounded-lg ring-1 ring-pink-300' : ''}`}
           >
-            <div className="flex items-center gap-2 px-3 py-2">
-              <GripVertical className="w-3.5 h-3.5 text-gray-300 shrink-0" />
-              <button onClick={(e) => { e.stopPropagation(); toggleDone(item.id) }} className="shrink-0">
+            <div className="flex items-center gap-3 px-3 py-3">
+              <span {...provided.dragHandleProps} title="Arrastar para reordenar" className="cursor-grab active:cursor-grabbing text-gray-300 group-hover/row:text-gray-400 shrink-0">
+                <GripVertical className="w-4 h-4" />
+              </span>
+              <button onClick={() => toggleDone(item.id)} className="shrink-0">
                 {item.done
-                  ? <CheckSquare className="w-4 h-4 text-pink-500" />
-                  : <Square className="w-4 h-4 text-gray-400 hover:text-gray-600" />}
+                  ? <CheckSquare className="w-[18px] h-[18px] text-pink-500" />
+                  : <Square className="w-[18px] h-[18px] text-gray-300 hover:text-pink-400" />}
               </button>
               <input
                 value={item.title}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) => { e.stopPropagation(); handleItemTitleChange(item.id, e.target.value) }}
-                className={`flex-1 text-sm font-medium bg-transparent focus:outline-none cursor-text ${item.done ? 'line-through text-gray-400' : 'text-gray-900'}`}
+                onChange={(e) => handleItemTitleChange(item.id, e.target.value)}
+                className={`flex-1 min-w-0 text-[15px] bg-transparent focus:outline-none ${item.done ? 'line-through text-gray-400' : 'text-gray-800'}`}
                 placeholder="Título da tarefa"
               />
               {item.dueDate && (
-                <span className={`flex items-center gap-1 text-xs shrink-0 px-1.5 py-0.5 rounded-md font-medium
+                <span className={`flex items-center gap-1 text-xs shrink-0 px-2 py-0.5 rounded-full font-medium
                   ${isOverdue ? 'bg-red-100 text-red-600' : isDueToday ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-500'}`}>
                   <Calendar className="w-3 h-3" />
                   {item.dueDate.split('-').reverse().join('/')}
                 </span>
               )}
-              {item.description && (
-                <button onClick={(e) => { e.stopPropagation(); toggleExpand(item.id) }}
-                  className="p-1 text-gray-400 hover:text-gray-600 shrink-0">
-                  {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              <div className="flex items-center gap-0.5 shrink-0">
+                {item.description && (
+                  <button onClick={() => toggleExpand(item.id)} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md">
+                    {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                )}
+                <button onClick={() => { setEditingItem(item); setDetailOpen(true) }} title="Editar"
+                  className="p-1.5 text-gray-300 group-hover/row:text-gray-400 hover:!text-green-600 rounded-md">
+                  <Edit2 className="w-4 h-4" />
                 </button>
-              )}
-              <button onClick={(e) => { e.stopPropagation(); setEditingItem(item); setDetailOpen(true) }}
-                className="p-1 text-gray-400 hover:text-green-600 shrink-0">
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-              <button onClick={(e) => { e.stopPropagation(); setCurrent((prev) => ({ ...prev, items: prev.items.filter((x) => x.id !== item.id) })) }}
-                className="p-1 text-gray-400 hover:text-red-500 shrink-0">
-                <X className="w-3.5 h-3.5" />
-              </button>
+                <button onClick={() => setCurrent((prev) => ({ ...prev, items: prev.items.filter((x) => x.id !== item.id) }))} title="Excluir"
+                  className="p-1.5 text-gray-300 group-hover/row:text-gray-400 hover:!text-red-500 rounded-md">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             {isExpanded && item.description && (
-              <div className="px-10 pb-3 border-t border-gray-100">
-                <MarkdownRenderer content={item.description} className="text-sm" />
+              <div className="pl-[3.75rem] pr-4 pb-3 -mt-1">
+                <MarkdownRenderer content={item.description} className="text-sm text-gray-600" />
               </div>
             )}
           </div>
@@ -694,19 +695,19 @@ function TarefaEditor({ lista, onSave, onClose }: { lista: Lista; onSave: (l: Li
       <DragDropContext onDragEnd={handleDragEnd}>
         <Droppable droppableId="items">
           {(provided) => (
-            <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-1.5">
+            <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-4">
               {grouped.map((g) => g.items.length > 0 && (
                 <div key={g.group.id}>
-                  <p className="text-xs font-semibold text-pink-600 uppercase tracking-wide px-1 mb-1">{g.group.title}</p>
-                  {g.items.map((item) => renderItem(item, allItemsOrdered.findIndex((x) => x.id === item.id)))}
+                  <p className="text-xs font-semibold text-pink-600 uppercase tracking-wide px-1 mb-1.5">{g.group.title}</p>
+                  <div className="rounded-xl bg-white border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden">{g.items.map((item) => renderItem(item, allItemsOrdered.findIndex((x) => x.id === item.id)))}</div>
                 </div>
               ))}
               {ungrouped.length > 0 && (
                 <div>
                   {current.grupos.length > 0 && (
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide px-1 mb-1">Sem grupo</p>
+                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide px-1 mb-1.5">Sem grupo</p>
                   )}
-                  {ungrouped.map((item) => renderItem(item, allItemsOrdered.findIndex((x) => x.id === item.id)))}
+                  <div className="rounded-xl bg-white border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden">{ungrouped.map((item) => renderItem(item, allItemsOrdered.findIndex((x) => x.id === item.id)))}</div>
                 </div>
               )}
               {current.items.length === 0 && (

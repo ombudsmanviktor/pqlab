@@ -387,6 +387,12 @@ export function CanvaTab({ projeto, update }: { projeto: ListaProjeto; update: U
           </>
         )}
         <Button size="sm" variant="outline" onClick={undo} disabled={historyLen === 0} title="Desfazer (Ctrl/Cmd+Z)"><Undo2 className="w-4 h-4" /></Button>
+        <Button size="sm" variant="outline" disabled={empty} title="Apagar tudo no canva"
+          onClick={() => {
+            if (!window.confirm('Apagar tudo no canva (tickets, notas, áreas, traços e conexões)? Você poderá desfazer logo em seguida.')) return
+            setCanva((c) => ({ ...c, items: [], notes: [], areas: [], strokes: [], links: [] }))
+            setSel(null); setLinkFrom(null)
+          }} className="gap-1 text-red-600 border-red-200 hover:bg-red-50"><Trash2 className="w-4 h-4" /> Limpar tudo</Button>
         <div className="flex items-center gap-0.5 bg-white/80 rounded-lg border border-orange-100">
           <button className="p-1.5 text-gray-500 hover:text-orange-600 disabled:opacity-30" disabled={zoom <= ZOOMS[0]} title="Reduzir"
             onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)] ?? 1)}><ZoomOut className="w-4 h-4" /></button>
