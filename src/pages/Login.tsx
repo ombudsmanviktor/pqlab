@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import {
   GraduationCap,
   Github,
@@ -106,7 +106,7 @@ function GitHubConfigForm({
             </button>
           </div>
           <p className="text-xs text-gray-400">
-            Escopo mínimo: <code className="bg-gray-100 px-1 rounded">repo</code>
+            Chave restrita (<code className="bg-gray-100 px-1 rounded">Contents: Read and write</code>) ou clássica com escopo <code className="bg-gray-100 px-1 rounded">repo</code>
           </p>
         </div>
       )}
@@ -649,28 +649,12 @@ export function Login() {
           )}
         </div>
 
-        {/* Setup hint */}
-        <div className="bg-white/80 border border-gray-200 rounded-xl p-4 text-xs text-gray-500 space-y-1">
-          <p className="font-semibold text-gray-700">Primeira configuração</p>
-          <ol className="list-decimal list-inside space-y-1 leading-relaxed">
-            {firebaseEnabled && (
-              <li>Clique em <strong>Entrar com Google</strong> para se identificar.</li>
-            )}
-            {githubOAuthEnabled && (
-              <li>Clique em <strong>Entrar com GitHub</strong>, autorize o app e informe seu repositório.</li>
-            )}
-            {!githubOAuthEnabled && !firebaseEnabled && (
-              <>
-                <li>Crie um repositório <strong>privado</strong> no GitHub para seus dados.</li>
-                <li>
-                  Gere um PAT em <em>Settings → Developer settings → Personal access tokens</em>{' '}
-                  com escopo <code className="bg-gray-100 px-1 rounded">repo</code>.
-                </li>
-                <li>Preencha as credenciais e clique em Conectar.</li>
-              </>
-            )}
-          </ol>
-        </div>
+        {/* Primeiro acesso */}
+        <Link to="/primeiro-acesso"
+          className="block bg-white/80 border border-green-200 hover:border-green-400 hover:bg-white rounded-xl p-4 transition-colors">
+          <p className="text-sm font-semibold text-gray-800">É seu primeiro acesso? Comece aqui →</p>
+          <p className="text-xs text-gray-500 mt-1">Guia passo a passo para criar seu repositório privado e sua chave de acesso. Basta ter uma conta no GitHub.</p>
+        </Link>
 
         <p className="text-center text-xs text-gray-400">
           pqLAB · dados armazenados no seu GitHub

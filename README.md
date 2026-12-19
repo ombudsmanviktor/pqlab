@@ -124,69 +124,26 @@ Acompanhe e visualize as associações construídas a partir de [[links internos
 
 ---
 
-# 🚀 Instalação do pqLAB — Passo a passo
+# 🚀 Como começar
 
-> Toda a configuração é feita pelo navegador e pela interface do GitHub.
-> Nenhum terminal, nenhum build local — o GitHub cuida de tudo automaticamente.
+## Usar sem instalar nada (recomendado)
 
-## Passo 1 — Fork do repositório
+Basta ter uma conta no GitHub. Abra **[pqlab.colab.meme](https://pqlab.colab.meme/#/primeiro-acesso)** e siga os três passos da página **Primeiro acesso**:
 
-1. Acesse **github.com/ombudsmanviktor/pqlab**
-2. Clique em **Fork** (canto superior direito)
-3. Escolha sua conta como destino e confirme
+1. criar um repositório **privado** para os seus dados;
+2. gerar uma chave restrita (*fine-grained token*) com *Contents: Read and write* apenas nesse repositório;
+3. colar a chave no pqLAB.
 
-Você terá uma cópia em `github.com/SEU-USUARIO/pqlab`.
+Os dados ficam no seu repositório. Os responsáveis pelo pqLAB não têm acesso a eles nem à sua chave; como em qualquer site, você confia no código publicado (aberto e auditável).
 
----
+## Instalação independente (fork)
 
-## Passo 2 — Ativar o GitHub Pages
+1. Faça um [fork do pqLAB](https://github.com/ombudsmanviktor/pqlab/fork).
+2. No fork, em **Settings → Pages → Source**, selecione **GitHub Actions**.
+3. Na aba **Actions**, habilite os workflows, escolha **Deploy pqLAB to GitHub Pages** e clique em **Run workflow**.
+4. Acesse `https://SEU-USUARIO.github.io/pqlab/` e siga a página **Primeiro acesso**.
 
-1. No seu fork, acesse **Settings → Pages**
-2. Em **Source**, selecione **GitHub Actions**
-3. Salve
-
-O GitHub irá executar o workflow automaticamente e publicar o app. Aguarde cerca de 1–2 minutos e acesse:
-
-```
-https://SEU-USUARIO.github.io/pqlab
-```
-
-> Você pode acompanhar o progresso em **Actions** → workflow "Build e deploy no GitHub Pages".
-
----
-
-## Passo 3 — Criar o repositório de dados
-
-O pqLAB armazena seus dados em YAML num repositório GitHub **privado** de sua propriedade.
-
-1. Acesse **github.com → New repository**
-2. Deixe o repositório **privado**
-3. Marque **"Add a README file"** (para inicializar o branch `main`)
-4. Anote o nome do repositório criado
-
----
-
-## Passo 4 — Gerar um Personal Access Token (PAT)
-
-1. Acesse **github.com → Settings → Developer settings → Personal access tokens → Tokens (classic)**
-2. Clique em **Generate new token (classic)**
-3. Selecione o escopo **`repo`**
-4. Clique em **Generate token** e copie o valor (`ghp_...`)
-
-> ⚠️ O token é exibido apenas uma vez. Guarde-o em local seguro.
-
----
-
-## Passo 5 — Configurar o login
-
-Acesse `https://SEU-USUARIO.github.io/pqlab` e preencha:
-
-- **Personal Access Token** — o valor copiado no Passo 4
-- **Usuário / Org** — seu nome de usuário no GitHub
-- **Repositório** — nome do repositório criado no Passo 3
-- **Branch** — `main` (padrão)
-
-Clique em **Conectar e entrar**.
+> O fork é público: nunca grave nele sua chave ou seus dados. O repositório de dados é outro, e privado.
 
 ---
 
@@ -260,7 +217,14 @@ meus-dados-pq/
 
 ## Changelog
 
-### v0.16β — 17 de dezembro de 2026 (versão atual estável)
+### v0.17β — 19 de dezembro de 2026 (versão atual estável)
+
+#### Primeiro acesso guiado
+
+- Página **Primeiro acesso**: repositório privado, chave restrita e conexão em três passos, com conferência automática
+- Funciona também em forks (caminhos relativos); redirecionamento automático para HTTPS
+
+### v0.16β — 17 de dezembro de 2026
 
 #### Canva · Tarefas · Fichamentos · README
 

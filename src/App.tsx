@@ -6,6 +6,7 @@ import { DarkModeProvider } from '@/contexts/DarkModeContext'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import { Login } from '@/pages/Login'
+import { PrimeiroAcesso } from '@/pages/PrimeiroAcesso'
 import { DiarioHome } from '@/pages/diario/Home'
 import { DiarioProjetoPage } from '@/pages/diario/Projeto'
 import { Bookmarks } from '@/pages/Bookmarks'
@@ -35,6 +36,7 @@ export default function App() {
           <WikiLinkProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/primeiro-acesso" element={<PrimeiroAcesso />} />
             <Route
               element={
                 <ProtectedRoute>

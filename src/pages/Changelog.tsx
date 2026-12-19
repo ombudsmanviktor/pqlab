@@ -18,9 +18,25 @@ interface Entry {
 
 const VERSIONS: Entry[] = [
   {
+    version: 'v0.17β',
+    date: '19 de dezembro de 2026',
+    current: true,
+    headline: 'Primeiro acesso guiado, com chave restrita',
+    sections: [
+      {
+        title: 'Instalação facilitada',
+        items: [
+          'Nova página "Primeiro acesso", com três passos: criar o repositório privado de dados, gerar uma chave restrita a ele (formulário já preenchido) e conectar. Basta ter uma conta no GitHub, sem fork',
+          'Conferência automática antes de entrar: chave válida, repositório existente e privado, e permissão de escrita, com mensagens de erro em linguagem simples',
+          'A mesma página funciona em instalações próprias feitas por fork (o app passa a usar caminhos relativos)',
+          'O app redireciona automaticamente de HTTP para HTTPS',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v0.16β',
     date: '17 de dezembro de 2026',
-    current: true,
     headline: 'Canva: limpar tudo · Tarefas com novo layout · Tags em Fichamentos',
     sections: [
       {
