@@ -11,7 +11,7 @@ export function repoUrl(nome: string) {
 export function tokenUrl() {
   const q = new URLSearchParams({
     name: 'pqLAB', description: 'Chave de acesso do pqLAB ao meu repositório de dados',
-    expires_in: '366', contents: 'write',
+    expires_in: 'none', contents: 'write',
   })
   return `https://github.com/settings/personal-access-tokens/new?${q}`
 }

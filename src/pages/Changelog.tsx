@@ -18,15 +18,17 @@ interface Entry {
 
 const VERSIONS: Entry[] = [
   {
-    version: 'v0.17β',
+    version: 'v0.20β',
     date: '19 de dezembro de 2026',
     current: true,
-    headline: 'Primeiro acesso guiado, com chave restrita',
+    headline: 'Grande mudança: use o pqLAB sem instalar nada · Primeiro acesso guiado',
     sections: [
       {
         title: 'Instalação facilitada',
         items: [
-          'Nova página "Primeiro acesso", com três passos: criar o repositório privado de dados, gerar uma chave restrita a ele (formulário já preenchido) e conectar. Basta ter uma conta no GitHub, sem fork',
+          'Não é mais preciso fazer fork nem configurar o GitHub Pages: basta uma conta no GitHub. Os dados continuam no repositório privado de cada pessoa',
+          'Tela de login simplificada: o nome do repositório e a chave secreta funcionam como login e senha, em qualquer dispositivo (computador, celular ou tablet)',
+          'Nova página "Primeiro acesso", com três passos: criar o repositório privado de dados, gerar uma chave restrita a ele, sem vencimento (formulário já preenchido) e conectar. Basta ter uma conta no GitHub, sem fork',
           'Conferência automática antes de entrar: chave válida, repositório existente e privado, e permissão de escrita, com mensagens de erro em linguagem simples',
           'A mesma página funciona em instalações próprias feitas por fork (o app passa a usar caminhos relativos)',
           'O app redireciona automaticamente de HTTP para HTTPS',

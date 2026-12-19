@@ -14,10 +14,6 @@ Toda a persistência de dados ocorre diretamente no repositório GitHub do usuá
 
 ---
 
-## :clapper: Tutorial
-
-<a href="https://www.loom.com/share/a12be151ba284ed2832ec130017b1b11"><img src="screenshots/tutorial_pqlab.png"></a>
-
 ## :gem: Módulos
 
 ### Projetos compartilhados
@@ -131,8 +127,10 @@ Acompanhe e visualize as associações construídas a partir de [[links internos
 Basta ter uma conta no GitHub. Abra **[pqlab.colab.meme](https://pqlab.colab.meme/#/primeiro-acesso)** e siga os três passos da página **Primeiro acesso**:
 
 1. criar um repositório **privado** para os seus dados;
-2. gerar uma chave restrita (*fine-grained token*) com *Contents: Read and write* apenas nesse repositório;
+2. gerar uma chave restrita (*fine-grained token*) com *Contents: Read and write* apenas nesse repositório, sem vencimento;
 3. colar a chave no pqLAB.
+
+Nos acessos seguintes, o nome do repositório e a chave funcionam como login e senha, em qualquer dispositivo.
 
 Os dados ficam no seu repositório. Os responsáveis pelo pqLAB não têm acesso a eles nem à sua chave; como em qualquer site, você confia no código publicado (aberto e auditável).
 
@@ -215,11 +213,20 @@ meus-dados-pq/
     └── fichamentos/{id}/{arquivo}
 ```
 
+## :clapper: Tutorial (deprecado)
+
+> **Atenção:** este vídeo está deprecado, porque se refere a uma versão anterior do app. Telas, módulos e o processo de instalação mudaram; para começar hoje, siga a seção [Como começar](#-como-começar).
+
+<a href="https://www.loom.com/share/a12be151ba284ed2832ec130017b1b11"><img src="screenshots/tutorial_pqlab.png"></a>
+
 ## Changelog
 
-### v0.17β — 19 de dezembro de 2026 (versão atual estável)
+### v0.20β — 19 de dezembro de 2026 (versão atual estável)
 
-#### Primeiro acesso guiado
+#### Mudança importante: usar o pqLAB sem instalar nada
+
+- Qualquer pessoa com conta no GitHub pode usar o endereço publicado, com seus dados no próprio repositório privado
+- Tela de login simplificada: nome do repositório e chave secreta funcionam como login e senha
 
 - Página **Primeiro acesso**: repositório privado, chave restrita e conexão em três passos, com conferência automática
 - Funciona também em forks (caminhos relativos); redirecionamento automático para HTTPS

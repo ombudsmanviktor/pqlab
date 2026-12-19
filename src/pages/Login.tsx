@@ -22,6 +22,15 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { DeviceFlowSession } from '@/contexts/AuthContext'
 
+async function donoDaChave(token: string): Promise<string | null> {
+  try {
+    const res = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${token}` } })
+    return res.ok ? ((await res.json()) as { login: string }).login : null
+  } catch {
+    return null
+  }
+}
+
 // ─── GitHub config form (shared between two flows) ───────────────────────
 
 function GitHubConfigForm({
@@ -55,16 +64,25 @@ function GitHubConfigForm({
       setError('Token é obrigatório.')
       return
     }
-    if (!owner.trim() || !repo.trim()) {
-      setError('Usuário e repositório são obrigatórios.')
+    if (!repo.trim()) {
+      setError('Informe o nome do repositório.')
       return
     }
     setError(null)
     setTesting(true)
+    // Aceita "repositorio", "usuario/repositorio" ou o endereço completo
+    const partes = repo.trim().replace(/\/+$/, '').replace(/\.git$/, '').split('/')
+    const nome = partes.pop()!
+    const dono = owner.trim() || partes.pop() || (token.trim() ? await donoDaChave(token.trim()) : null)
+    if (!dono) {
+      setTesting(false)
+      setError(showTokenField ? 'O GitHub não aceitou a chave. Confira se ela foi copiada inteira.' : 'Informe o usuário em Opções avançadas.')
+      return
+    }
     const result = await configureGitHub({
       token: token.trim(),
-      owner: owner.trim(),
-      repo: repo.trim(),
+      owner: dono,
+      repo: nome,
       branch: branch.trim() || 'main',
     })
     setTesting(false)
@@ -84,65 +102,40 @@ function GitHubConfigForm({
         <span className="text-sm font-semibold text-gray-700">Configurar repositório GitHub</span>
       </div>
 
+      <div className="space-y-1.5">
+        <Label htmlFor="gh-repo">Nome do repositório privado de dados</Label>
+        <Input id="gh-repo" name="username" autoComplete="username" value={repo}
+          onChange={(e) => setRepo(e.target.value)} placeholder="nomedeusuario-dados" />
+      </div>
+
       {showTokenField && (
         <div className="space-y-1.5">
-          <Label htmlFor="gh-token">Personal Access Token (PAT)</Label>
+          <Label htmlFor="gh-token">Chave secreta (PAT)</Label>
           <div className="relative">
-            <KeyRound className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <Input
-              id="gh-token"
-              type={showToken ? 'text' : 'password'}
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="ghp_xxxxxxxxxxxxxxxx"
-              className="pl-9 pr-9 font-mono text-sm"
-            />
-            <button
-              type="button"
-              onClick={() => setShowToken((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
+            <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Input id="gh-token" name="password" autoComplete="current-password" type={showToken ? 'text' : 'password'}
+              value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" className="pl-9 pr-10" />
+            <button type="button" onClick={() => setShowToken((p) => !p)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
               {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <p className="text-xs text-gray-400">
-            Chave restrita (<code className="bg-gray-100 px-1 rounded">Contents: Read and write</code>) ou clássica com escopo <code className="bg-gray-100 px-1 rounded">repo</code>
-          </p>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="gh-owner">Usuário / Org</Label>
-          <Input
-            id="gh-owner"
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-            placeholder="seu-usuario"
-          />
+      <details>
+        <summary className="cursor-pointer text-xs text-gray-400 hover:text-gray-600">Opções avançadas (organização, branch)</summary>
+        <div className="grid grid-cols-2 gap-3 mt-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="gh-owner">Usuário / Org</Label>
+            <Input id="gh-owner" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="o dono da chave" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="gh-branch">Branch</Label>
+            <Input id="gh-branch" value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="main" />
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="gh-repo">Repositório</Label>
-          <Input
-            id="gh-repo"
-            value={repo}
-            onChange={(e) => setRepo(e.target.value)}
-            placeholder="pqlab-dados"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="gh-branch">
-          Branch <span className="text-gray-400 font-normal">(padrão: main)</span>
-        </Label>
-        <Input
-          id="gh-branch"
-          value={branch}
-          onChange={(e) => setBranch(e.target.value)}
-          placeholder="main"
-        />
-      </div>
+      </details>
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-3">

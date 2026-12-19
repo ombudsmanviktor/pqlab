@@ -215,7 +215,7 @@ function SidebarContent({ onClose, onCollapse }: { onClose?: () => void; onColla
           className="flex justify-center"
         >
           <span className="text-[10px] text-gray-300 hover:text-gray-500 transition-colors cursor-pointer">
-            v0.17β
+            v0.20β
           </span>
         </NavLink>
       </div>

@@ -46,7 +46,7 @@ function Duvida({ pergunta, children }: { pergunta: string; children: ReactNode 
 
 export function PrimeiroAcesso() {
   const { configureGitHub } = useAuth()
-  const [repo, setRepo] = useState('pqlab-dados')
+  const [repo, setRepo] = useState('nomedeusuario-dados')
   const [token, setToken] = useState('')
   const [ver, setVer] = useState(false)
   const [conectando, setConectando] = useState(false)
@@ -94,14 +94,14 @@ export function PrimeiroAcesso() {
 
         <Passo n={1} titulo="Crie o cofre dos seus dados">
           <p>No GitHub, um <em>repositório</em> é uma pasta. O botão abaixo abre a criação já preenchida.</p>
-          <BotaoLink href={repoUrl(nomeDoRepo(repo) || 'pqlab-dados')}>Criar meu repositório privado</BotaoLink>
+          <BotaoLink href={repoUrl(nomeDoRepo(repo) || 'nomedeusuario-dados')}>Criar meu repositório privado</BotaoLink>
           <ul className="list-disc pl-5 space-y-1">
             <li>Confira que está marcado <strong>Private</strong>.</li>
             <li>Ative <strong>Add a README</strong>.</li>
             <li>Clique em <strong>Create repository</strong>.</li>
           </ul>
           <label className="block">
-            <span className="text-xs font-medium text-gray-500">Nome do repositório (pode escolher outro)</span>
+            <span className="text-xs font-medium text-gray-500">Nome do repositório — troque “nomedeusuario” pelo seu nome de usuário, ou escolha outro nome</span>
             <Input value={repo} onChange={(e) => setRepo(e.target.value)} className="mt-1" />
           </label>
         </Passo>
@@ -109,7 +109,7 @@ export function PrimeiroAcesso() {
         <Passo n={2} titulo="Gere sua chave de acesso">
           <p>A chave funciona como uma senha do pqLAB, válida <strong>apenas</strong> para o repositório que você acabou de criar.</p>
           <BotaoLink href={tokenUrl()}>Gerar minha chave</BotaoLink>
-          <p>Nome, validade (1 ano) e permissão de leitura e escrita já vêm preenchidos. Falta só escolher o repositório:</p>
+          <p>Nome, validade (<strong>sem vencimento</strong>) e permissão de leitura e escrita já vêm preenchidos. Falta só escolher o repositório:</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>Em <strong>Repository access</strong>, marque <strong>Only select repositories</strong>.</li>
             <li>Em <strong>Select repositories</strong>, escolha <strong>{nomeDoRepo(repo) || 'o repositório do passo 1'}</strong>.</li>
@@ -148,12 +148,15 @@ export function PrimeiroAcesso() {
           <Duvida pergunta="Algo é enviado a outros serviços?">
             <p>Só quando você usa certos recursos: as buscas bibliográficas enviam o termo ou o DOI ao OpenAlex e ao CrossRef; e a leitura de dados de links e de feeds RSS passa o endereço da página por serviços intermediários públicos. Sua chave nunca é enviada a eles.</p>
           </Duvida>
-          <Duvida pergunta="Vou usar outro computador. E agora?">
-            <p>Abra o pqLAB, clique em <strong>Primeiro acesso</strong> e repita apenas o passo 3, com a chave que você guardou e o mesmo nome de repositório.</p>
+          <Duvida pergunta="Posso usar outro dispositivo (outro computador, um celular ou um tablet) para acessar?">
+            <p>Sim, basta você inserir a sua chave secreta e o nome do seu repositório privado de dados na <Link to="/login" className="text-green-700 underline">tela inicial de login</Link>. Os dados continuam acessíveis de qualquer dispositivo, porque ficam salvos no seu repositório privado no GitHub.</p>
           </Duvida>
-          <Duvida pergunta="Perdi a chave, ou ela venceu. Perdi meus dados?">
+          <Duvida pergunta="No meu próximo acesso, o que preciso saber?">
+            <p>Apenas o nome do seu repositório privado no GitHub e sua chave secreta (PAT), que passam a funcionar como seu login e senha, respectivamente. A partir desses dados, basta você acessar a <Link to="/login" className="text-green-700 underline">tela inicial de login</Link> do pqLAB, inserir seus dados e continuar a utilizar o app.</p>
+          </Duvida>
+          <Duvida pergunta="Perdi a chave. Perdi meus dados?">
             <p>Não. Os dados continuam no repositório. Gere uma chave nova (passo 2) e conecte de novo (passo 3).</p>
-            <p>Para desativar uma chave antiga, apague-a em <Ext href="https://github.com/settings/personal-access-tokens">suas chaves do GitHub</Ext>.</p>
+            <p>Como a chave não vence, apague-a se ela vazar ou se você deixar de usar o pqLAB, em <Ext href="https://github.com/settings/personal-access-tokens">suas chaves do GitHub</Ext>.</p>
           </Duvida>
         </section>
 
